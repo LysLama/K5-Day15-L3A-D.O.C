@@ -40,6 +40,6 @@ Khung chỉ dùng thư viện chuẩn của Python. Thêm thư viện thì ghi v
 
 ## Quy ước của nhóm
 
-- Ngôn ngữ trả lời người dùng: __
-- Phong cách code / đặt tên: __
-- Ai duyệt thay đổi do agent tạo trước khi commit: __
+- Ngôn ngữ trả lời người dùng: Tiếng Việt tự nhiên (hài hước nhẹ nhàng ở nhánh lành tính; tắt 100% giọng đùa và nghiêm túc chuẩn y khoa ở nhánh BOSS ALERT / Cờ Đỏ).
+- Phong cách code / đặt tên: Python 3.10+ chỉ dùng thư viện chuẩn cho lõi `codebase/`; hàm `snake_case`, mọi tool gắn `@tool` và giữ nguyên chữ ký `answer(text) -> {"output": str}`.
+- Ai duyệt thay đổi do agent tạo trước khi commit: Lý Thanh Lâm (Đội trưởng) duyệt `spec.md`, `agent.py`, `eval/`; Nguyễn Thanh Tùng & Trần Quang Nam duyệt `tools.py`, `data/`.

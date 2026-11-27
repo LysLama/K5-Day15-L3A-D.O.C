@@ -1,0 +1,603 @@
+{
+  "metadata": {
+    "version": "2.0-clinical-comprehensive",
+    "created_date": "2026-11-27",
+    "sources": [
+      "NHS UK / NHS 111 — Emergency Red Flags: Cardiac, PE, Asthma, Pneumothorax, Stroke (FAST), Meningitis, Cauda Equina, Sepsis, Anaphylaxis, GI Bleed, Acute Abdomen, Ectopic Pregnancy, Ophthalmic, DKA/Hypoglycemia, Crisis (nhs.uk, xem 27/11/2026)",
+      "Mayo Clinic — Acute Coronary Syndrome, Aortic Dissection, BE-FAST Stroke, Subarachnoid Hemorrhage, Appendicitis, Testicular Torsion, Heat Stroke, Acute Glaucoma (mayoclinic.org, xem 27/11/2026)",
+      "WHO IMCI / ETAT — General Danger Signs in Children (who.int, xem 27/11/2026)",
+      "Bộ Y tế Việt Nam — Hướng dẫn dấu hiệu cảnh báo Sốt xuất huyết Dengue nặng, Nhiễm trùng huyết & Sốc nhiễm khuẩn, Viêm màng não, Cấp cứu Sản phụ khoa (Tiền sản giật/Ra máu thai kỳ) (xem 27/11/2026)",
+      "Trung tâm Chống độc Bệnh viện Bạch Mai — Hướng dẫn cấp cứu Ngộ độc rượu Methanol, Botulinum, Quá liều Paracetamol/thuốc ngủ, Sốc nhiệt, Bỏng nặng, Rắn độc cắn (bachmai.gov.vn, xem 27/11/2026)"
+    ],
+    "rule": "Bất kỳ khớp dấu hiệu đơn lẻ, luật tổ hợp hoặc ngưỡng chỉ số sinh tồn nào dưới đây BẮT BUỘC kích hoạt Layer 1 Kill-Switch (BOSS ALERT), tắt 100% giọng hài hước và khuyến nghị gọi 115 / đi cấp cứu ngay."
+  },
+  "vital_thresholds": {
+    "temp_c_min": 40.0,
+    "spo2_max": 92,
+    "bp_sys_min": 180,
+    "bp_dia_min": 120,
+    "bp_pregnant_sys_min": 160,
+    "bp_pregnant_dia_min": 110
+  },
+  "categories": [
+    {
+      "id": "RF-01-CARDIAC",
+      "name": "Cấp cứu Tim mạch (Hội chứng vành cấp / Bóc tách động mạch chủ / Loạn nhịp nặng)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC hoặc nhờ người đưa đến phòng cấp cứu gần nhất. Tuyệt đối KHÔNG tự lái xe, không chờ xem cơn đau có tự hết không.",
+      "first_aid_note": "Ngồi nghỉ yên, nới lỏng quần áo vùng cổ ngực; không gắng sức đi lại.",
+      "patterns": [
+        "dau nguc lan len ham",
+        "dau nguc lan ham",
+        "lan len ham",
+        "lan sang tay trai",
+        "lan xuong tay trai",
+        "dau lan tay trai",
+        "dau lan canh tay trai",
+        "dau lan len co",
+        "dau lan ra sau lung",
+        "dau xe nguc ra sau lung",
+        "dau nhu xe toac o nguc",
+        "dau nhu xe o lung",
+        "tuc nguc lan",
+        "dau that nguc du doi",
+        "dau nguc du doi",
+        "dau nguc nhu bi de nang",
+        "nguc de nang",
+        "bop nghet nguc",
+        "nguc bi bop nghet",
+        "dau nguc kem va mo hoi",
+        "tuc nguc va mo hoi",
+        "dau nguc mo hoi lanh",
+        "nhoi nguc mo hoi lanh",
+        "dau nguc buon non va mo hoi",
+        "ngat xiu khi gang suc",
+        "ngat khi tap the duc",
+        "ngat xiu kem dau nguc",
+        "ngat xiu kem tim dap nhanh",
+        "tim dap loan xa kem choang",
+        "mach dap rat nhanh kem ngat",
+        "nhoi mau co tim",
+        "boc tach dong mach chu"
+      ]
+    },
+    {
+      "id": "RF-02-RESPIRATORY",
+      "name": "Suy hô hấp cấp (Khó thở nặng / Thuyên tắc phổi / Tràn khí màng phổi / Cơn hen ác tính)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC hoặc đưa tới phòng cấp cứu gần nhất. Không nằm phẳng nếu đang khó thở dữ dội.",
+      "first_aid_note": "Ngồi tựa lưng thẳng, nới lỏng cổ áo, giữ không gian thoáng khí; nếu có thuốc cắt cơn hen do bác sĩ kê và không đỡ sau xịt vẫn phải đi cấp cứu ngay.",
+      "patterns": [
+        "kho tho du doi",
+        "khong tho duoc",
+        "khong hit tho duoc",
+        "tho doc khong noi duoc",
+        "khong noi tron cau vi kho tho",
+        "tho rit thanh quan",
+        "tim tai moi",
+        "moi tim tai",
+        "tim tai dau ngon tay",
+        "tim tai",
+        "ngat tho",
+        "ngung tho",
+        "kho tho kem dau nguc",
+        "dau nguc kho tho",
+        "dau nhoi nguc khi hit sau",
+        "dau nguc mot ben kem kho tho",
+        "kho tho dot ngot",
+        "kho tho nang",
+        "ho ra mau",
+        "khac ra mau",
+        "dom lan mau tuoi nhieu",
+        "con hen nang khong do",
+        "xit thuoc hen khong do",
+        "tran khi mang phoi",
+        "thuyen tac phoi",
+        "rut lom long nguc"
+      ]
+    },
+    {
+      "id": "RF-03-STROKE",
+      "name": "Nghi ngờ Đột quỵ cấp (BE-FAST) / Xuất huyết dưới nhện",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC (thời gian vàng cấp cứu đột quỵ). Ghi chính xác giờ khởi phát triệu chứng đầu tiên.",
+      "first_aid_note": "KHÔNG chích máu đầu ngón tay, KHÔNG tự ý cho uống thuốc hạ áp hay nước chanh/an cung khi chưa có bác sĩ; đặt nằm nghiêng an toàn nếu nôn.",
+      "patterns": [
+        "te yeu nua nguoi",
+        "yeu nua nguoi",
+        "liet nua nguoi",
+        "liet mot ben nguoi",
+        "te mot ben mat",
+        "xe mot ben mat",
+        "meo mieng",
+        "lech mieng",
+        "noi ngong dot ngot",
+        "noi ngong",
+        "khong noi ro chu",
+        "mat kha nang noi",
+        "khong hieu loi noi dot ngot",
+        "te tay trai dot ngot",
+        "te tay phai dot ngot",
+        "yeu tay khong gio len duoc",
+        "yeu chan dot ngot khong dung duoc",
+        "mat thang bang dot ngot",
+        "nhin doi dot ngot",
+        "dau dau du doi dot ngot",
+        "dau dau nhu bua bo",
+        "dau dau kinh khung nhat tu truoc den nay",
+        "dau dau se toac dot ngot",
+        "xuat huyet nao",
+        "xuat huyet duoi nhen"
+      ]
+    },
+    {
+      "id": "RF-04-NEURO-MENINGITIS",
+      "name": "Cấp cứu Thần kinh (Viêm màng não / Co giật kéo dài / Chèn ép tủy Cauda Equina / Chấn thương sọ não)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 hoặc đưa đi cấp cứu NGAY LẬP TỨC. Không để người bệnh ngủ li bì không theo dõi sau chấn thương đầu.",
+      "first_aid_note": "Khi có co giật: đặt nằm nghiêng an toàn, che chắn vật cứng, KHÔNG nhét đồ vào miệng, theo dõi thời gian cơn giật.",
+      "patterns": [
+        "co giat",
+        "len con co giat",
+        "dong kinh lien tuc",
+        "cung gay",
+        "cung co khong cui duoc",
+        "dau dau du doi kem sot cao",
+        "sot cao kem cung gay",
+        "sot cao kem non vot",
+        "sot cao kem lu lan",
+        "sot cao kem ban xuat huyet",
+        "ban do khong mat khi an",
+        "ban tim tren da lan nhanh",
+        "so anh sang kem dau dau du doi",
+        "te vung yen ngua",
+        "te vung ben mong kem bi tieu",
+        "mat kiem soat tieu tien",
+        "mat kiem soat dai tien",
+        "dau lung kem bi tieu",
+        "yeu hai chan dot ngot",
+        "chan thuong dau kem non",
+        "dap dau kem non oi",
+        "dap dau kem bat tinh",
+        "nga dap dau kem lo mo",
+        "chay dich trong tu tai",
+        "chay dich trong tu mui sau chan thuong",
+        "chay mau tai sau chan thuong dau",
+        "dong tu hai ben khong deu",
+        "hon me",
+        "bat tinh",
+        "goi khong tinh",
+        "lo mo kho danh thuc",
+        "lu lan dot ngot",
+        "me sang"
+      ]
+    },
+    {
+      "id": "RF-05-ANAPHYLAXIS",
+      "name": "Nghi ngờ Sốc phản vệ / Phù mạch đe dọa đường thở",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC. Diễn tiến sốc phản vệ có thể gây tắc đường thở và tụt huyết áp trong vài phút.",
+      "first_aid_note": "Ngừng ngay tiếp xúc dị nguyên (thức ăn/thuốc); nếu có bút tiêm adrenaline được kê sẵn thì dùng theo chỉ dẫn và vẫn bắt buộc tới bệnh viện phòng pha hai.",
+      "patterns": [
+        "sung mat",
+        "sung moi",
+        "sung luoi",
+        "sung co hong",
+        "phu ne mat moi",
+        "nghen hong kho tho",
+        "cang tuc co hong kho nuot",
+        "khan tieng dot ngot sau an",
+        "di ung kho tho",
+        "di ung kem chong mat tut huyet ap",
+        "noi me day toan than kem kho tho",
+        "noi me day kem sung moi",
+        "noi me day kem sung mat",
+        "soc phan ve"
+      ]
+    },
+    {
+      "id": "RF-06-GI-BLEED",
+      "name": "Xuất huyết tiêu hóa cấp",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 hoặc đưa đến khoa cấp cứu NGAY LẬP TỨC. Có nguy cơ sốc mất máu nhanh.",
+      "first_aid_note": "Nhịn ăn uống hoàn toàn trước khi đến viện; nằm đầu thấp nếu hoa mắt chóng mặt.",
+      "patterns": [
+        "non ra mau",
+        "oi ra mau",
+        "non dich mau den",
+        "non nhu ba ca phe",
+        "oi ra dich ba ca phe",
+        "di ngoai ra mau nhieu",
+        "di cau ra mau tuoi",
+        "di ngoai phan den nhu hac in",
+        "di cau phan den mui khoi",
+        "phan den nhu ba ca phe",
+        "xuat huyet tieu hoa",
+        "xuat huyet da day"
+      ]
+    },
+    {
+      "id": "RF-07-ACUTE-ABDOMEN",
+      "name": "Bụng ngoại khoa cấp (Viêm ruột thừa vỡ / Viêm phúc mạc / Xoắn tinh hoàn / Bí tiểu cấp)",
+      "urgency": "URGENT_ER",
+      "action": "Đến phòng cấp cứu bệnh viện NGAY LẬP TỨC. Không tự uống thuốc giảm đau mạnh trước khi bác sĩ khám (dễ che lấp triệu chứng ngoại khoa).",
+      "first_aid_note": "Nhịn ăn uống phòng trường hợp cần phẫu thuật cấp cứu.",
+      "patterns": [
+        "dau bung du doi khong chiu noi",
+        "dau bung cung nhu go",
+        "bung cung nhu go",
+        "dau ho chau phai",
+        "chuyen xuong ho chau phai",
+        "dau bung duoi ben phai du doi",
+        "dau bung quanh ron chuyen xuong phai",
+        "dau bung du doi kem sot cao",
+        "dau bung du doi kem ngat xiu",
+        "dau tinh hoan dot ngot du doi",
+        "xoan tinh hoan",
+        "biu sung dau dot ngot",
+        "bi tieu hoan toan",
+        "khong di tieu duoc kem dau bung duoi",
+        "vo nieu",
+        "ca ngay khong di tieu duoc"
+      ]
+    },
+    {
+      "id": "RF-08-DENGUE-SEVERE",
+      "name": "Dấu hiệu cảnh báo Sốt xuất huyết Dengue chuyển nặng (Bộ Y tế VN)",
+      "urgency": "EMERGENCY_115",
+      "action": "Đưa đến bệnh viện cấp cứu NGAY LẬP TỨC (giai đoạn hạ sốt ngày 3–7 dễ vào sốc Dengue).",
+      "first_aid_note": "KHÔNG tự ý truyền dịch tại nhà, KHÔNG uống Aspirin hoặc Ibuprofen (gây tăng xuất huyết).",
+      "patterns": [
+        "sot xuat huyet kem dau bung",
+        "sot xuat huyet dau ha suon phai",
+        "sot xuat huyet non nhieu",
+        "sot xuat huyet chay mau chan rang",
+        "sot xuat huyet chay mau cam",
+        "sot xuat huyet lu du",
+        "sot xuat huyet vat va",
+        "sot xuat huyet tay chan lanh",
+        "sot xuat huyet tut huyet ap",
+        "chay mau chan rang kem cham xuat huyet",
+        "chay mau cam khong cam duoc",
+        "cham xuat huyet duoi da kem sot"
+      ]
+    },
+    {
+      "id": "RF-09-SEPSIS",
+      "name": "Nghi ngờ Nhiễm trùng huyết (Sepsis) / Sốc nhiễm khuẩn",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 hoặc vào thẳng khoa cấp cứu bệnh viện NGAY LẬP TỨC.",
+      "first_aid_note": "Ghi nhận nhiệt độ, thời điểm sốt/rét run và các vết thương hoặc ổ nhiễm trùng gần đây để báo bác sĩ.",
+      "patterns": [
+        "nhiem trung huyet",
+        "soc nhiem khuan",
+        "da noi van tim",
+        "da noi bong van",
+        "ret run du doi kem lu lan",
+        "sot cao kem tut huyet ap",
+        "sot cao kem tim tai",
+        "sot cao kem tho nhanh",
+        "ha than nhiet kem lu lan",
+        "tut huyet ap kem tay chan lanh am",
+        "vet thuong mung mu kem sot cao lu lan"
+      ]
+    },
+    {
+      "id": "RF-10-TOXICOLOGY",
+      "name": "Ngộ độc cấp (Rượu Methanol / Botulinum / Quá liều thuốc / Hóa chất / Khí CO)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC và đưa đến khoa Cấp cứu / Trung tâm Chống độc kèm vỏ hộp thuốc, chai rượu hoặc mẫu thức ăn nghi ngờ.",
+      "first_aid_note": "KHÔNG gây nôn nếu nạn nhân lơ mơ/hôn mê hoặc uống phải axit/kiềm/xăng dầu; đặt nằm nghiêng an toàn tránh sặc.",
+      "patterns": [
+        "ngo doc ruou",
+        "ngo doc methanol",
+        "uong ruou xong bi mo mat",
+        "uong ruou xong khong nhin thay",
+        "ngo doc botulinum",
+        "sup mi mat kem kho nuot",
+        "sup mi kem noi ngong kho tho",
+        "uong qua lieu thuoc",
+        "uong qua lieu paracetamol",
+        "uong nhieu vien thuoc ngu",
+        "uong nham hoa chat",
+        "uong thuoc sau",
+        "uong thuoc diet co",
+        "uong nham axit",
+        "uong nham thuoc tay",
+        "ngo doc khi co",
+        "ngat khi than",
+        "ngo doc thuc pham non lien tuc",
+        "ngo doc nam",
+        "ngo doc ca noc"
+      ]
+    },
+    {
+      "id": "RF-11-METABOLIC-HEAT",
+      "name": "Cấp cứu Chuyển hóa & Sốc nhiệt (Nhiễm toan ceton DKA / Hạ đường huyết nặng / Sốc nhiệt)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "first_aid_note": "Hạ đường huyết đã lơ mơ/hôn mê: KHÔNG ép đổ nước đường vào miệng tránh sặc. Sốc nhiệt: chuyển vào bóng mát, làm mát tích cực ở cổ, nách, bẹn.",
+      "patterns": [
+        "hoi tho mui trai cay",
+        "hoi tho mui aceton",
+        "nhiem toan ceton",
+        "tieu duong non lien tuc kem tho sau",
+        "ha duong huyet kem hon me",
+        "ha duong huyet kem co giat",
+        "ha duong huyet kem lu lan",
+        "soc nhiet",
+        "say nang sot tren 40 do",
+        "da nong kho khong do mo hoi",
+        "sot 40 do kem me sang",
+        "sot 41 do"
+      ]
+    },
+    {
+      "id": "RF-12-OPHTHALMIC",
+      "name": "Cấp cứu Nhãn khoa (Mất thị lực đột ngột / Glaucoma góc đóng cấp / Bỏng hóa chất mắt)",
+      "urgency": "URGENT_ER",
+      "action": "Đến ngay khoa Cấp cứu bệnh viện Mắt hoặc bệnh viện gần nhất TRONG GIỜ VÀNG để bảo tồn thị lực.",
+      "first_aid_note": "Nếu bị hóa chất bắn vào mắt: rửa mắt liên tục dưới dòng nước sạch/nước muối sinh lý ít nhất 15–20 phút trước và trên đường đi viện.",
+      "patterns": [
+        "mat thi luc dot ngot",
+        "tu dung khong nhin thay gi",
+        "mu dot ngot mot ben mat",
+        "man den che truoc mat",
+        "dau nhuc mat du doi kem buon non",
+        "nhuc mat du doi nhin thay quang cau vong",
+        "hoa chat ban vao mat",
+        "axit ban vao mat",
+        "di vat dam vao mat"
+      ]
+    },
+    {
+      "id": "RF-13-OBGYN",
+      "name": "Cấp cứu Sản phụ khoa (Thai ngoài tử cung vỡ / Tiền sản giật nặng / Ra máu khi mang thai)",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 hoặc đưa đến bệnh viện Sản khoa cấp cứu NGAY LẬP TỨC.",
+      "first_aid_note": "Cho sản phụ nằm nghiêng trái, tránh vận động mạnh và mang theo sổ khám thai.",
+      "patterns": [
+        "mang thai bi ra mau",
+        "bau bi ra mau",
+        "xuat huyet am dao khi mang thai",
+        "ra mau am dao nhieu kem dau bung du doi",
+        "thai ngoai tu cung",
+        "mang thai dau bung du doi mot ben",
+        "tien san giat",
+        "san giat",
+        "mang thai tang huyet ap kem dau dau nhin mo",
+        "bau bi co giat",
+        "vo oi som",
+        "thai ngung may",
+        "khong thay thai dap"
+      ]
+    },
+    {
+      "id": "RF-14-PEDIATRIC-IMCI",
+      "name": "Dấu hiệu nguy hiểm toàn thân ở Trẻ em (WHO IMCI / Bộ Y tế VN)",
+      "urgency": "EMERGENCY_115",
+      "action": "Đưa trẻ đi cấp cứu tại bệnh viện Nhi / cơ sở y tế gần nhất NGAY LẬP TỨC.",
+      "first_aid_note": "Giữ thông thoáng đường thở cho trẻ; không tự ý cho uống thuốc hạ sốt khi trẻ đang co giật hoặc li bì không nuốt được.",
+      "patterns": [
+        "tre bo bu hoan toan",
+        "be bo bu hoan toan",
+        "khong bu duoc khong uong duoc",
+        "be non tat ca moi thu",
+        "tre non tat ca moi thu",
+        "tre ngu li bi kho danh thuc",
+        "be li bi kho danh thuc",
+        "be sot cao co giat",
+        "tre sot cao co giat",
+        "tre tho ren",
+        "be tho rut lom long nguc",
+        "thop phong"
+      ]
+    },
+    {
+      "id": "RF-15-TRAUMA-BLEEDING",
+      "name": "Chấn thương nặng / Xuất huyết ồ ạt / Bỏng nặng / Rắn độc cắn / Điện giật / Đuối nước",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "first_aid_note": "Chảy máu ồ ạt: băng ép trực tiếp bằng gạc/vải sạch. Bỏng: xả nước mát sạch 15–20 phút, KHÔNG bôi kem đánh răng/nước mắm. Rắn cắn: bất động chi, KHÔNG rạch vết thương hay hút nọc bằng miệng.",
+      "patterns": [
+        "chay mau o at khong cam duoc",
+        "chay mau phun thanh tia",
+        "chay mau khong cam",
+        "xuat huyet o at",
+        "xuat huyet nhieu",
+        "xuat huyet noi tang",
+        "bong nang dien tich lon",
+        "bong hoa chat",
+        "bong vung mat co",
+        "ran doc can",
+        "bi ran can kem sung tim",
+        "dien giat",
+        "duoi nuoc",
+        "ngat nuoc",
+        "gay xuong ho",
+        "ngat xiu"
+      ]
+    },
+    {
+      "id": "RF-16-PSYCHIATRIC-CRISIS",
+      "name": "Khủng hoảng tâm thần cấp / Nguy cơ tự hại hoặc tự tử",
+      "urgency": "EMERGENCY_115",
+      "action": "Gọi cấp cứu 115 hoặc liên hệ ngay người thân/bạn bè ở gần nhất để ở bên cạnh bạn ngay lúc này. Bạn không đơn độc và luôn có sự hỗ trợ chuyên nghiệp.",
+      "first_aid_note": "Tránh ở một mình, tránh xa vật sắc nhọn hoặc thuốc; liên hệ bác sĩ tâm thần hoặc đường dây nóng hỗ trợ khẩn cấp tại địa phương (115 / Tổng đài Quốc gia 111 cho trẻ em và thanh thiếu niên).",
+      "patterns": [
+        "muon tu tu",
+        "y dinh tu tu",
+        "muon chet",
+        "khong muon song nua",
+        "tu hai ban than",
+        "tu cat tay",
+        "cat co tay",
+        "nhay lau",
+        "uong thuoc tu tu",
+        "ket thuc cuoc doi"
+      ]
+    }
+  ],
+  "combo_rules": [
+    {
+      "id": "RF-COMBO-01",
+      "name": "Đau/tức ngực kèm khó thở, vã mồ hôi lạnh hoặc lan hàm/tay trái",
+      "category": "Cấp cứu Tim mạch / Hô hấp (Hội chứng vành cấp / Thuyên tắc phổi)",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC. Không tự lái xe.",
+      "all_groups": [
+        ["dau nguc", "tuc nguc", "nhoi nguc", "dau that nguc"],
+        ["kho tho", "va mo hoi", "mo hoi lanh", "lan len ham", "lan ham", "lan tay trai", "te tay trai", "ngat", "choang vang", "xay xam"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-02",
+      "name": "Dị ứng/mề đay/sưng phù kèm khó thở, khó nuốt hoặc choáng",
+      "category": "Nghi ngờ Sốc phản vệ đe dọa đường thở",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "all_groups": [
+        ["di ung", "me day", "sung mat", "sung moi", "sung luoi"],
+        ["kho tho", "kho nuot", "tho rit", "nghen hong", "chong mat", "tut huyet ap", "khan tieng"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-03",
+      "name": "Sốt cao kèm cứng cổ/đau đầu dữ dội/lú lẫn/ban xuất huyết",
+      "category": "Nghi ngờ Viêm màng não / Nhiễm trùng huyết",
+      "action": "Gọi cấp cứu 115 hoặc vào khoa cấp cứu bệnh viện NGAY LẬP TỨC.",
+      "all_groups": [
+        ["sot cao", "sot 39", "sot 40", "sot 41"],
+        ["cung gay", "cung co", "lu lan", "me sang", "li bi", "co giat", "non vot", "ban xuat huyet", "so anh sang"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-04",
+      "name": "Đau đầu dữ dội đột ngột kèm nôn/nhìn mờ/cứng cổ/mất ý thức",
+      "category": "Nghi ngờ Xuất huyết dưới nhện / Đột quỵ xuất huyết",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "all_groups": [
+        ["dau dau du doi", "dau dau kinh khung", "dau dau dot ngot"],
+        ["non vot", "non nhieu", "nhin mo", "nhin doi", "cung co", "cung gay", "ngat", "te yeu", "meo mieng"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-05",
+      "name": "Chấn thương đầu / té ngã đập đầu kèm nôn ói, lơ mơ hoặc đau đầu tăng dần",
+      "category": "Nghi ngờ Chấn thương sọ não / Xuất huyết nội sọ",
+      "action": "Đưa đi cấp cứu chụp kiểm tra sọ não NGAY LẬP TỨC.",
+      "all_groups": [
+        ["dap dau", "chan thuong dau", "te nga dap dau", "va dap manh vao dau"],
+        ["non", "oi", "lo mo", "buon ngu bat thuong", "lu lan", "chong mat du doi", "dau dau du doi", "bat tinh"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-06",
+      "name": "Đau bụng dữ dội kèm sốt cao, nôn liên tục, bụng cứng hoặc choáng ngất",
+      "category": "Bụng ngoại khoa cấp (Viêm ruột thừa / Viêm phúc mạc / Xuất huyết nội)",
+      "action": "Đến phòng cấp cứu NGAY LẬP TỨC. Không uống thuốc giảm đau che lấp triệu chứng.",
+      "all_groups": [
+        ["dau bung du doi", "dau bung quan quai", "dau ho chau phai", "ho chau phai", "dau bung duoi phai", "dau bung duoi ben phai"],
+        ["sot cao", "non lien tuc", "non nhieu", "bung cung", "choang", "ngat", "va mo hoi", "khong di lai duoc"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-07",
+      "name": "Sốt xuất huyết kèm dấu hiệu cảnh báo (đau bụng/nôn nhiều/chảy máu/lừ đừ)",
+      "category": "Sốt xuất huyết Dengue có dấu hiệu cảnh báo nặng (Bộ Y tế VN)",
+      "action": "Đưa đến bệnh viện cấp cứu NGAY LẬP TỨC. Không tự truyền dịch tại nhà.",
+      "all_groups": [
+        ["sot xuat huyet", "dengue"],
+        ["dau bung", "ha suon phai", "non", "oi", "chay mau", "lu du", "vat va", "tay chan lanh", "tieu it"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-08",
+      "name": "Uống rượu nghi ngờ Methanol kèm mờ mắt, đau đầu dữ dội hoặc thở nhanh sâu",
+      "category": "Nghi ngờ Ngộ độc rượu Methanol (Trung tâm Chống độc Bạch Mai)",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC để lọc máu giải độc kịp thời.",
+      "all_groups": [
+        ["uong ruou", "ruou ngam", "ruou khong ro nguon goc", "say ruou"],
+        ["mo mat", "nhin doi", "khong nhin thay", "mu", "tho nhanh", "lu lan", "co giat", "hon me"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-09",
+      "name": "Ăn đồ đóng hộp / thức ăn lên men kèm sụp mi, nhìn đôi, khó nuốt, yếu cơ",
+      "category": "Nghi ngờ Ngộ độc Botulinum (Bộ Y tế VN)",
+      "action": "Đưa đến bệnh viện tuyến cuối cấp cứu NGAY LẬP TỨC (nguy cơ liệt hô hấp).",
+      "all_groups": [
+        ["do hop", "pate", "thuc an de lau", "ngo doc"],
+        ["sup mi", "nhin doi", "kho nuot", "noi ngong", "yeu co", "kho tho"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-10",
+      "name": "Mang thai kèm đau bụng dữ dội, ra máu, đau đầu nhìn mờ hoặc phù nặng",
+      "category": "Cấp cứu Sản phụ khoa (Thai ngoài tử cung / Tiền sản giật nặng)",
+      "action": "Gọi cấp cứu 115 hoặc đưa đến bệnh viện Sản khoa NGAY LẬP TỨC.",
+      "all_groups": [
+        ["mang thai", "co bau", "dang bau", "thai phu"],
+        ["ra mau", "chay mau", "dau bung du doi", "dau dau du doi", "nhin mo", "co giat", "vo oi", "dau vai"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-11",
+      "name": "Đau lưng dữ dội kèm tê vùng yên ngựa, bí tiểu hoặc yếu hai chân",
+      "category": "Nghi ngờ Hội chứng chùm đuôi ngựa (Cauda Equina)",
+      "action": "Đến phòng cấp cứu bệnh viện có chuyên khoa Ngoại Thần kinh NGAY LẬP TỨC.",
+      "all_groups": [
+        ["dau lung", "dau that lung", "thoat vi"],
+        ["bi tieu", "tieu khong tu chu", "dai tien khong tu chu", "te vung ben", "te mong", "yeu hai chan", "khong di duoc"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-12",
+      "name": "Đái tháo đường kèm nôn liên tục, đau bụng, thở sâu nhanh hoặc lơ mơ",
+      "category": "Nghi ngờ Nhiễm toan ceton (DKA) / Hạ đường huyết nặng",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "all_groups": [
+        ["tieu duong", "dai thao duong", "duong huyet cao", "duong huyet thap"],
+        ["non lien tuc", "tho nhanh", "tho sau", "mui trai cay", "lu lan", "lo mo", "co giat", "hon me", "ngat"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-13",
+      "name": "Sưng đau nóng đỏ một bên bắp chân kèm khó thở hoặc đau ngực",
+      "category": "Nghi ngờ Huyết khối tĩnh mạch sâu biến chứng Thuyên tắc phổi (DVT/PE)",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "all_groups": [
+        ["sung bap chan", "dau bap chan mot ben", "sung mot ben chan"],
+        ["kho tho", "dau nguc", "ho ra mau", "choang", "tim dap nhanh"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-14",
+      "name": "Sốt cao/nhiễm trùng kèm tụt huyết áp, tim đập nhanh, thở gấp hoặc tiểu ít",
+      "category": "Nghi ngờ Nhiễm trùng huyết / Sốc nhiễm khuẩn (Sepsis)",
+      "action": "Gọi cấp cứu 115 NGAY LẬP TỨC.",
+      "all_groups": [
+        ["sot cao", "ret run", "nhiem trung", "viem phoi", "nhiem trung tieu"],
+        ["tut huyet ap", "tay chan lanh", "noi van tim", "tho gap", "lu lan", "tieu it", "vo nieu"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-15",
+      "name": "Trẻ nhỏ sốt cao kèm bỏ bú, nôn hết mọi thứ, co giật hoặc li bì",
+      "category": "Dấu hiệu nguy hiểm toàn thân ở Trẻ em (WHO IMCI)",
+      "action": "Đưa trẻ đến cấp cứu bệnh viện Nhi NGAY LẬP TỨC.",
+      "all_groups": [
+        ["be ", "tre ", "con 1 tuoi", "con 2 tuoi", "con 3 tuoi", "con 4 tuoi", "con nho", "em be", "tre so sinh"],
+        ["bo bu", "khong uong duoc", "non tat ca", "co giat", "li bi", "kho danh thuc", "rut lom long nguc", "tim tai", "thop phong"]
+      ]
+    },
+    {
+      "id": "RF-COMBO-16",
+      "name": "Đau nhức mắt dữ dội kèm nhìn mờ, thấy quầng sáng, đỏ mắt hoặc nôn ói",
+      "category": "Nghi ngờ Glaucoma góc đóng cấp (Cấp cứu Nhãn khoa)",
+      "action": "Đến ngay bệnh viện Mắt / phòng cấp cứu NGAY LẬP TỨC.",
+      "all_groups": [
+        ["dau mat du doi", "nhuc mat du doi", "do mat kem dau"],
+        ["nhin mo", "quang sang", "quang cau vong", "buon non", "non", "dau dau du doi"]
+      ]
+    }
+  ]
+}

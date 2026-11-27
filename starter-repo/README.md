@@ -1,11 +1,8 @@
-> Đây là khung repo nộp bài. Điền mọi chỗ `____`, giữ nguyên tên các mục. **Mục 0 xoá đi sau khi tạo repo xong.**
-> Giờ, mốc, luật, rubric: xem `README.md`, `02-guide.md`, `03-rubric.md` trong repo đề (bộ đề BTC phát).
+# D.O.C — Status: Still Alive (Tòa Án Dinh Dưỡng & Anti-WebMD Combat Log Triage)
 
-# [Tên nhóm] — [Tên lát cắt]
+**Thành viên, lớp, track:** xem [TEAMS.md](TEAMS.md) (Nhóm **D.O.C** · Lớp **L3A** · **Track B — Y tế**).
 
-**Thành viên, lớp, track:** xem [TEAMS.md](TEAMS.md). **Điền TEAMS.md đúng format**: khi chấm và đánh giá, BTC quét file này để ghép điểm cho từng người.
-
-*Lát cắt = phần nhỏ nhất làm xong được trong hackathon: một người dùng · một việc · một quyết định AI · một kết quả.*
+*Lát cắt một câu:* Khi một sinh viên hoặc nhân viên văn phòng trẻ nhập món ăn hoặc bấm **"Soi Lỗi Hệ Thống"** lúc thấy khó chịu, hệ thống chạy lớp sàng lọc Cờ Đỏ và thẩm quyền trước rồi đối chiếu trực tiếp với `Vietnamese Food Registry` / `Combat Log` thực tế để quyết định kích hoạt **Boss Alert** khẩn cấp, trả chỉ số dinh dưỡng tức thì (hoặc AI Fallback dạng bản nháp cho món lạ), hay giải thích trấn an sát ngữ cảnh kèm Micro-Quest lành tính.
 
 ---
 
@@ -108,14 +105,14 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 
 | Thành phần | Thật / Giả | Ghi chú |
 |---|---|---|
-| Lời gọi AI ở quyết định trung tâm | **Thật** (bắt buộc từ CP3) | Model: ____ |
-|  |  |  |
+| Lời gọi AI ở quyết định trung tâm (`codebase/ai.py`) | **Giả tại CP2 (`fake`) → Thật từ CP3** | Đang chạy khung chế độ `fake` cho CP2; sẽ nối model thật (`.env`) trước CP3 |
+| Layer 1 Red-Flag Kill-Switch (`check_red_flags`) & Scope Gate (`check_out_of_scope`) | **Thật (deterministic)** | `data/red_flags.json` (**16 nhóm lâm sàng, 273 mẫu, 16 luật tổ hợp + ngưỡng sinh tồn** đối chiếu NHS/Mayo/WHO/Bộ Y tế/Bạch Mai) |
+| Vietnamese Food Registry (`lookup_food_registry`) | **Thật (kho 2 tầng chuẩn hóa)** | 143 món đa vùng miền + 18 modifiers (`data/food_registry.json`) + 527 thực phẩm Viện Dinh dưỡng (`data/vietnam_ingredients_nin.json`) = **670 mục** |
+| Combat Log nhân vật (`data/sample_combat_logs.json`) | **Giả lập (`synthetic`, seed 42)** | Không dùng dữ liệu sức khỏe thật của cá nhân |
 
 ## Dùng AI vào việc gì
 
-2–3 dòng (bắt buộc): nhóm dùng công cụ AI nào để làm gì, người kiểm lại phần nào. Chi tiết: [docs/ai-usage.md](docs/ai-usage.md). Coding agent đọc [AGENTS.md](AGENTS.md).
-
-____
+Nhóm dùng Coding Agent (Antigravity / Gemini) hỗ trợ cấu trúc tài liệu (`spec.md`, `DATA_CARD.md`), viết khung Workflow Python (`agent.py`, `tools.py`), viết script đếm review (`count_reviews.py`) và gợi ý 15 câu thử đầu tiên cho CP2. Toàn bộ quyết định kiến trúc, chuẩn "đạt", rà soát an toàn y khoa, thu thập bằng chứng người dùng thật và chấm Eval do thành viên nhóm thực hiện và kiểm duyệt. Chi tiết: [docs/ai-usage.md](docs/ai-usage.md). Coding agent đọc [AGENTS.md](AGENTS.md).
 
 ## File mẫu — điền ở bước nào
 

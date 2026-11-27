@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "version": "1.0-cp2",
+    "synthetic": true,
+    "seed": 42,
+    "note": "Dữ liệu Combat Log nhân vật giả lập phục vụ demo & kiểm thử; KHÔNG chứa thông tin sức khỏe của người thật."
+  },
+  "default_user_id": "demo_sv_01",
+  "profiles": {
+    "demo_sv_01": {
+      "label": "Sinh viên năm cuối (chạy deadline)",
+      "hp": 62,
+      "sanity": 55,
+      "active_debuffs": [
+        {
+          "code": "DB-SLEEP",
+          "name": "Mắt Gấu Trúc",
+          "detail": "Ngủ 4 tiếng đêm qua (02:30–06:30)",
+          "ttl_hours": 10
+        },
+        {
+          "code": "DB-CAFF",
+          "name": "Quá Tải Caffeine",
+          "detail": "Đã nạp ~220mg caffeine từ 2 ly cà phê sữa đá",
+          "ttl_hours": 5
+        }
+      ],
+      "entries": [
+        {
+          "id": "CL-01",
+          "time": "06:30",
+          "type": "sleep",
+          "summary": "Ngủ 4 tiếng (thức chạy đồ án đến 02:30)"
+        },
+        {
+          "id": "CL-02",
+          "time": "08:15",
+          "type": "food",
+          "summary": "1 ly cà phê sữa đá phin Robusta lúc bụng rỗng (~110mg caffeine)"
+        },
+        {
+          "id": "CL-03",
+          "time": "12:30",
+          "type": "food",
+          "summary": "Mì cay cấp độ 3 + 1 ly cà phê sữa đá thứ hai (~110mg caffeine)"
+        }
+      ]
+    },
+    "empty_user": {
+      "label": "Người dùng mới chưa ghi log",
+      "hp": 100,
+      "sanity": 100,
+      "active_debuffs": [],
+      "entries": []
+    }
+  }
+}

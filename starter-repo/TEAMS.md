@@ -7,14 +7,14 @@
 - Tên nhóm: D.O.C
 - Lớp: L3A
 - Track: B
-- Link repo: [github.com/LysLama/K5-Day15-L3A-D.O.C](https://github.com/LysLama/K5-Day15-L3A-D.O.C)
+- Link repo: https://github.com/LysLama/K5-Day15-L3A-D.O.C
 
 | STT | Họ và tên        | Mã học viên | Vai trò       | Phần việc chính |
 | --- | ------------------- | -------------- | -------------- | ------------------ |
 | 1   | Lý Thanh Lâm      | 2A202603475    | Đội trưởng | LLM, AI Product    |
 | 2   | Phạm Trung Kiên   | 2A202603479    | Thành viên   | Frontend           |
 | 3   | Nguyễn Thanh Tùng | 2A202603446    | Thành viên   | Backend            |
-| 3   | Trần Quang Nam     | 2A202603516    | Thành viên   | Backend            |
+| 4   | Trần Quang Nam     | 2A202603516    | Thành viên   | Backend            |
 
 **Quy tắc điền**
 
