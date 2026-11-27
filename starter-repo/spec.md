@@ -233,7 +233,7 @@ flowchart TD
 
 | Thời điểm | Đổi gì | Vì sao (trỏ về câu thử / lỗi / bằng chứng nào) |
 |---|---|---|
-| *(Bắt đầu ghi sau 19:30 27/11)* | | |
+| 22:19 27/11 | Chốt tài liệu công nghệ `docs/Techstack.md` (FastAPI + HTML5/Tailwind/Vanilla JS 1 tiến trình), cấu hình 3 gói tối thiểu trong `requirements.txt` (`fastapi`, `uvicorn`, `pydantic`) và bổ sung lệnh `pip install` vào `README.md` | Chuẩn bị môi trường nhẹ, sẵn sàng dựng giao diện RPG 2D ở CP3–CP4 mà vẫn giữ nguyên 100% lõi `codebase/agent.py` cho `run.py eval` / `simulate` |
 
 **Sau CP4 (đến 23:59 Thứ Bảy 28/11)**
 
