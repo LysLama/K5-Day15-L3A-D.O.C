@@ -1,16 +1,15 @@
-# Canvas — [tên nhóm] · Track [A–F]
+# Canvas — D.O.C · Track B
 
 > Điền ở guide bước 1.4. CP1 17:00 Thứ Sáu 27/11: nộp bản đầu, đủ 7 dòng (dòng 4 được ghi giả thuyết + nguồn sẽ kiểm).
 > CP2 19:30 Thứ Sáu 27/11: cập nhật (số bằng chứng đầu, lát cắt đã chốt) và điền dòng "Đã đổi gì so với CP1".
-> Track F: chép thêm thẻ đề của nhóm (khung trong file track F) xuống dưới bảng này.
 
 | # | Dòng | Nhóm điền |
 |---|---|---|
-| 1 | Track + lát cắt dự kiến | |
-| 2 | Người dùng chính (một vai cụ thể — không phải "học viên nói chung") | |
-| 3 | Pain một câu: ai — đang làm gì — vướng đâu — hậu quả | |
-| 4 | Bằng chứng đầu — CP1: giả thuyết + nguồn sẽ kiểm · CP2: số đầu tiên + 1 trích dẫn | |
-| 5 | **Lát cắt MỘT CÂU** (1 người dùng · 1 việc · 1 quyết định AI · 1 kết quả) | |
-| 6 | AI tự làm đến đâu + 1 dòng lý do: sai thì ai chịu gì | |
-| 7 | Phân công có tên | |
-| — | *(CP2)* Đã đổi gì so với CP1 | |
+| 1 | Track + lát cắt dự kiến | **Track B (Y tế)** — **"Status: Still Alive"**, hệ điều hành quản lý sức khỏe kiểu RPG với vòng lặp 3 trụ cột: **Status Window** (HP, Sanity, Buff/Debuff) → **Tòa Án Dinh Dưỡng** (kho món ăn Việt `Base + Modifiers` & AI Fallback *"Triệu hồi Thẩm Phán"*) → **Anti-WebMD / Combat Log Triage** (*"Soi Lỗi Hệ Thống"* kèm chốt chặn khẩn cấp **Boss Alert**). |
+| 2 | Người dùng chính (một vai cụ thể — không phải "học viên nói chung") | **Sinh viên năm cuối và nhân viên văn phòng trẻ (20–28 tuổi)** hay thức khuya, dùng nhiều cà phê/trà sữa, ăn uống thất thường và có thói quen tự tra Google khi cơ thể thấy khó chịu nhẹ (đau đầu, mệt mỏi, nhói ngực). |
+| 3 | Pain một câu: ai — đang làm gì — vướng đâu — hậu quả | Sinh viên và nhân viên văn phòng trẻ hay thức khuya, ăn uống thất thường — khi muốn theo dõi thói quen sức khỏe hằng ngày và tìm nguyên nhân các triệu chứng khó chịu bất chợt — vướng ở chỗ ghi chép calo thủ công quá khô khan nên nhanh bỏ cuộc, còn tự tra triệu chứng trên mạng lại thiếu bối cảnh sinh hoạt gần đây nên dễ gặp kết quả bệnh nặng — dẫn tới hoảng loạn không cần thiết, không nhận ra tác động của thói quen ăn/ngủ hoặc chủ quan bỏ sót dấu hiệu nguy hiểm cần đi khám ngay. |
+| 4 | Bằng chứng đầu — CP1: giả thuyết + nguồn sẽ kiểm · CP2: số đầu tiên + 1 trích dẫn | **CP1 — Giả thuyết:** Đa số sinh viên/nhân viên văn phòng trẻ bỏ theo dõi ăn uống sau thời gian ngắn vì nhập liệu nhàm chán, đồng thời hay lo âu khi tự tra triệu chứng trên Google dù nguyên nhân thường gắn với thiếu ngủ, caffeine hoặc ăn uống thất thường. **Nguồn sẽ kiểm (trước CP2–CP3):** (1) Khảo sát hành vi 1 tháng qua với ≥20 người dùng ngoài nhóm (`evidence/survey/`); (2) Phỏng vấn sâu ≥3 người ngoài nhóm (`evidence/interviews/`); (3) Đào & gắn nhãn ≥30 review công khai trên Google Play/App Store của các ứng dụng theo dõi calo/sức khỏe (`evidence/data-mining.md`). |
+| 5 | **Lát cắt MỘT CÂU** (1 người dùng · 1 việc · 1 quyết định AI · 1 kết quả) | Khi một sinh viên hoặc nhân viên văn phòng trẻ đã ghi nhận giấc ngủ và bữa ăn qua Status Window/Tòa Án Dinh Dưỡng bấm **"Soi Lỗi Hệ Thống"** lúc thấy khó chịu, AI chạy lớp sàng lọc cờ đỏ trước rồi đối chiếu trực tiếp triệu chứng với `Combat Log` thực tế để quyết định bật cảnh báo khẩn cấp **Boss Alert** hay giải thích trấn an gắn với thói quen gần đây (và chỉ gọi AI Fallback khi gặp món ăn lạ chưa có trong kho), trả về ngay lời giải thích sát ngữ cảnh kèm Micro-Quest điều chỉnh hoặc bản tóm tắt triệu chứng chuẩn y khoa để mang đi khám ngay. |
+| 6 | AI tự làm đến đâu + 1 dòng lý do: sai thì ai chịu gì | **AI tự làm ở phần lành tính, ngắt ngay và chuyển hướng khám/cấp cứu khi có Cờ Đỏ hoặc không chắc — luôn ở mức hỗ trợ, người dùng tự quyết (không chẩn đoán bệnh, không kê đơn).** **Lý do:** Bỏ sót dấu hiệu nguy hiểm (đau lan lên hàm, khó thở, tê yếu nửa người…) gây chậm trễ cấp cứu với hậu quả sức khỏe không thể đảo ngược cho người dùng, trong khi gắn nhầm một thẻ Buff/Debuff dinh dưỡng hoặc cảnh báo đi khám sớm có chi phí sửa rất rẻ và người dùng tự kiểm chứng được ngay. |
+| 7 | Phân công có tên | **Lý Thanh Lâm** *(Đội trưởng · LLM, AI Product)*: thiết kế lát cắt, prompt/schema cho *Triệu hồi Thẩm Phán*, *Combat Log Triage*, lớp chặn *Red-Flag Kill-Switch (Boss Alert)*, bộ Eval & nộp checkpoint · **Phạm Trung Kiên** *(Thành viên · Frontend)*: giao diện *Status Window RPG* (HP/Sanity, Buff/Debuff, Micro-Quest), tìm kiếm món nhanh, màn hình *Soi Lỗi* & *Boss Alert* (xuất tóm tắt y khoa) · **Nguyễn Thanh Tùng** *(Thành viên · Backend)*: API FastAPI, PII Masking, lưu trạng thái nhân vật & `Combat Log` (TTL tự hủy Debuff), tích hợp LLM & mô phỏng chi phí · **Trần Quang Nam** *(Thành viên · Backend)*: xây dựng **Vietnamese Food Registry** (`Base + Modifiers`, tìm kiếm không dấu/viết tắt `"ts tcdd"`), lưu món mới từ AI Fallback & `DATA_CARD.md`. *(Cả 4 thành viên cùng thu thập bằng chứng người dùng, đào review và chấm chéo Eval).* |
+| — | *(CP2)* Đã đổi gì so với CP1 | *(Chờ cập nhật tại CP2 — 19:30 Thứ Sáu 27/11 sau khi tổng hợp bằng chứng người dùng đầu tiên)* |
