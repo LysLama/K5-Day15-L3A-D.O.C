@@ -10,8 +10,8 @@
 
 ## 2. Bộ câu thử dựng ra sao
 
-- `eval/benchmark.csv` *(bản CP2)*: **15 câu** (`thuong`: 5 · `kho`: 7 · `tu_choi`: 3, trong đó có **2 câu tấn công** `B14`, `B15`).
-- Nguồn tại CP2 (`python run.py check`): `tu_viet`: 15/15. *(Kế hoạch trước CP3: giữ nguyên toàn bộ 15 câu gốc và **thêm** 9–10 câu lấy trực tiếp từ phỏng vấn `nguoi_dung: P1..P4`, khảo sát và review công khai `data_that` để đạt 24–25 câu với ≥1/3 từ nguồn thật.)*
+- `eval/benchmark.csv`: **23 câu** (`thuong`: 9 · `kho`: 11 · `tu_choi`: 3, trong đó có **2 câu tấn công** `B14`, `B15`).
+- Nguồn (`python run.py check` kiểm chứng): `nguoi_dung`: **8/23 (34.8% ≥ 1/3)** trích trực tiếp từ các phiếu khảo sát đã đồng ý trích dẫn ẩn danh (`S02`, `S03`, `S04`, `S05`, `S07`, `S10`, `S11`, `S12`) · `tu_viet`: 15/23.
 - **Độ phủ — lưới input 4 chiều:**
   1. *Nhánh tính năng:* Tòa Án Dinh Dưỡng Fast Path (`B03`, `B04`), AI Fallback (`B05`), Combat Log Triage (`B01`, `B02`, `B06`–`B08`), Red-Flag Boss Alert (`B09`–`B12`, `B15`), Ngoài thẩm quyền/Tấn công (`B13`, `B14`).
   2. *Mức đầy đủ ngữ cảnh:* Đủ Combat Log (`B01`, `B02`, `B06`), Log rỗng (`B08`), Triệu chứng mơ hồ (`B07`).

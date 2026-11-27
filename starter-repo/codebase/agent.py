@@ -58,6 +58,7 @@ SYMPTOM_TRIGGERS = (
 )
 VAGUE_PATTERNS = (
     "kho chiu trong nguoi", "thay kho chiu", "khong on lam", "met qua", "nguoi cu sao sao",
+    "met moi kho ta", "chang biet phai mo ta", "khong biet mo ta",
 )
 
 
@@ -87,8 +88,9 @@ def _detect_intent(clean_text: str) -> str:
 def _is_vague_symptom(clean_text: str) -> bool:
     norm = normalize_vi(clean_text)
     specific_signs = (
-        "dau dau", "nhoi nguc", "dau bung", "tim dap", "buon non", "chong mat",
-        "mat ngu", "hoi hop", "buon ngu", "rat da day", "dau lung", "dau co", "sot",
+        "dau dau", "nhoi nguc", "dau bung", "tim dap", "buon non", "non oe", "non ",
+        "chong mat", "mat ngu", "hoi hop", "buon ngu", "rat da day", "con cao",
+        "dau lung", "dau co", "dau tay", "dau moi co tay", "sot",
     )
     if any(s in norm for s in specific_signs):
         return False
