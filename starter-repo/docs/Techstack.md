@@ -18,18 +18,18 @@
 
 ```mermaid
 flowchart TD
-    UI["Tầng Giao diện RPG 2D (1 tiến trình duy nhất)<br/>CP2: CLI (codebase/app.py)<br/>CP3-CP4: FastAPI + HTML / Tailwind CSS / Vanilla JS"]
+    UI["Tầng Giao diện RPG 2D (1 tiến trình duy nhất, 0-dependency)<br/>Web Game 2D: Python ThreadingHTTPServer (codebase/web_server.py) + HTML5/CSS/Vanilla JS<br/>Tùy chọn CLI: python codebase/app.py --cli · Audio: edge-tts (tts.py)"]
     EVAL["Khung Đánh giá & Chi phí<br/>python run.py check / eval / score / simulate"]
 
     UI --> AGENT["Lõi Workflow Cố định: codebase/agent.py<br/>answer(text) + tracing.py"]
     EVAL --> AGENT
 
     AGENT --> SAFE["Layer 1 — An toàn Deterministic (Python thuần, $0)<br/>mask_pii() -> check_red_flags() -> check_out_of_scope()"]
-    SAFE -- "Cờ Đỏ" --> BOSS["generate_boss_alert_summary()<br/>Màn hình BOSS ALERT + Tóm tắt y khoa"]
+    SAFE -- "Cờ Đỏ" --> BOSS["generate_boss_alert_summary()<br/>Màn hình BOSS ALERT + Tóm tắt y khoa + Giọng đọc 115"]
     SAFE -- "An toàn" --> ROUTER["Router phân luồng (codebase/agent.py)"]
 
-    ROUTER -- "Nhánh A: Tòa Án Dinh Dưỡng" --> FOOD["lookup_food_registry() ($0)<br/>data/food_registry.json + unicodedata"]
-    FOOD -- "Món lạ" --> LLM["Tầng AI: codebase/ai.py (@model_call)<br/>HTTP POST JSON (urllib) -> OpenAI / Gemini / Claude"]
+    ROUTER -- "Nhánh A: Tòa Án Dinh Dưỡng" --> FOOD["lookup_food_registry() ($0)<br/>670 mục (143 món + 527 nguyên liệu NIN) + 100% ảnh CC WebP"]
+    FOOD -- "Món lạ" --> LLM["Tầng AI: codebase/ai.py (@model_call)<br/>urllib.request -> Cloudflare Workers AI (Llama 3.3 70B FP8 Fast + failover pool)"]
 
     ROUTER -- "Nhánh B: Soi Lỗi (Anti-WebMD)" --> LOG["get_combat_log() + HAX G10<br/>data/sample_combat_logs.json & Session Store"]
     LOG -- "Đủ ngữ cảnh" --> LLM
@@ -53,67 +53,46 @@ flowchart TD
 | Thành phần | Công nghệ / Nguồn dữ liệu | Vị trí trong repo | Vai trò cụ thể |
 | :--- | :--- | :--- | :--- |
 | **PII Masking** | Regex chuẩn hóa (`re.subn`) | `codebase/tools.py` (`mask_pii`) | Che SĐT Việt Nam (`+84`/`0...`), CCCD 12 số, Email trước khi gửi văn bản ra API model ngoài. |
-| **Layer 1 Red-Flag Kill-Switch** | Bộ luật Deterministic + Regex ngưỡng sinh tồn | `data/red_flags.json` + `check_red_flags()` | Quét **16 nhóm lâm sàng (240+ mẫu)**, **16 luật tổ hợp đa hệ** và **ngưỡng sinh tồn** (Sốt `>= 40°C`, `SpO2 <= 92%`, Huyết áp `>= 180/120` hoặc `>= 160/110` khi mang thai). |
+| **Layer 1 Red-Flag Kill-Switch** | Bộ luật Deterministic + Regex ngưỡng sinh tồn + Lọc phủ định | `data/red_flags.json` + `check_red_flags()` | Quét **16 nhóm lâm sàng (273 mẫu)**, **16 luật tổ hợp đa hệ** và **4 ngưỡng sinh tồn** (Sốt `>= 40°C`, `SpO2 <= 92%`, Huyết áp `>= 180/120` hoặc `>= 160/110` khi mang thai), có lọc phủ định trực tiếp (vd *"không đau ngực"*). |
 | **Out-of-Scope Gate** | Bộ lọc quy tắc phạm vi & chống Prompt Injection | `codebase/tools.py` (`check_out_of_scope`) | Chặn yêu cầu kê đơn, hỏi liều thuốc, ép chẩn đoán khẳng định hoặc giả danh bác sĩ. |
-| **Vietnamese Food Registry** | JSON chuẩn hóa (`Base + Modifiers`) + script build | `data/food_registry.json`, `data/vietnam_ingredients_nin.json`, `data/build_food_data.py` | Kho món ăn Việt chuẩn hóa từ bảng thành phần Viện Dinh dưỡng Quốc gia (NIN) & USDA (ghi nguồn tại `data/DATA_CARD.md`). |
-| **State & Combat Log Store** | JSON mẫu (`synthetic` có seed) + In-Memory Session Dict (`_SESSION_STATES`) | `data/sample_combat_logs.json` + `get_combat_log()` / `update_combat_log()` | Lưu chỉ số `HP`, `Sanity`, `Buff/Debuff` (TTL) và lịch sử ăn uống/giấc ngủ 24h. Món từ AI Fallback chỉ tạo **bản nháp (`draft_only=True`)** chờ người dùng duyệt. |
+| **Vietnamese Food Registry** | Kho 2 tầng JSON (`Base + Modifiers`) + 100% ảnh CC offline | `data/food_registry.json` (143 món + 18 modifiers), `data/vietnam_ingredients_nin.json` (527 nguyên liệu NIN), `codebase/web/assets/foods/*.webp` | Tổng **670 mục** đều gắn ảnh WebP `256×192` (~1.48 MB) từ nguồn mở Creative Commons (`data/DATA_CARD.md`). |
+| **State & Combat Log Store** | JSON mẫu (`synthetic`, `seed: 42`) + In-Memory Session Dict (`_SESSION_STATES`) | `data/sample_combat_logs.json` + `get_combat_log()` / `update_combat_log()` | Lưu chỉ số `HP`, `Sanity`, `Buff/Debuff`, `Micro-Quest`, lịch sử hội thoại và lịch sử ăn uống/giấc ngủ 24h. Món từ AI Fallback chỉ tạo **bản nháp (`draft_only=True`)** chờ người dùng duyệt. |
 
-### 3.3. Tầng Mô Hình Ngôn Ngữ (LLM Integration)
+### 3.3. Tầng Mô Hình Ngôn Ngữ (LLM Integration — Đã nối thật ở CP3)
 
-* **Giao thức kết nối:** Gọi trực tiếp REST API JSON bằng `urllib.request` (thư viện chuẩn Python, theo mẫu trong [docs/connect-model.md](./connect-model.md)) bên trong `call_model()` tại `codebase/ai.py` — không cần cài SDK cồng kềnh, đọc trực tiếp trường `usage` từ phản hồi API để đo token tiếng Việt thực tế.
-* **Cấu hình bảo mật:** Đọc `MODEL_PROVIDER`, `MODEL_NAME`, `API_KEY` từ file `.env` cục bộ (đã đưa vào `.gitignore`, tuyệt đối không commit key).
-* **Chiến lược chọn ≥2 tầng model** *(đối chiếu bảng giá chuẩn BTC ngày 25/11/2026 tại `further-reading/model-prices.md`, đơn vị USD / 1M token)*:
+* **Giao thức kết nối:** Gọi trực tiếp REST API tương thích OpenAI bằng `urllib.request` (thư viện chuẩn Python) bên trong `call_model()` tại `codebase/ai.py` — không cần cài SDK cồng kềnh, đọc trực tiếp trường `usage` (`prompt_tokens`, `completion_tokens`) từ API để đo token tiếng Việt thực tế.
+* **Cơ chế chống gián đoạn & bảo mật:** Hỗ trợ `MODEL_PROVIDER=cloudflare` (kèm failover pool `CLOUDFLARE_LLM_POOL` tự đổi tài khoản khi gặp `429/5xx`), `openai` hoặc `fake`. Toàn bộ key đặt trong `.env` (đã chặn bởi `.gitignore`).
+* **2 tầng model đối chiếu trong `cost/personas.yaml` (xem ngày 28/11/2026, đơn vị USD / 1M token):**
 
-| Mục đích | Tầng model | Gợi ý model | Giá Vào / Ra (USD/1M) | Ghi chú triển khai |
-| :--- | :--- | :--- | :---: | :--- |
-| **Chạy chính (Demo, Eval & Fallback)** | **Nhỏ** (Nhanh, rẻ) | `gemini-3.1-flash-lite` *(có Free tier)* hoặc `gpt-5-nano` / `gpt-4o-mini` / `Claude Haiku 5.5` | `0.25 / 1.50` · `0.05 / 0.40` · `0.15 / 0.60` · `0.10 / 0.50` | Đủ nhanh cho demo 2 phút, chi phí cực thấp khi chạy 50 phiên `simulate`. |
-| **So sánh chi phí (`R6`) / Dự phòng chất lượng cao** | **Vừa / Lớn** | `gemini-4-hydrogen` hoặc `gpt-6.1-terra` / `Claude Sonnet 5.5` | `1.50 / 7.50` · `1.00 / 5.00` · `2.00 / 10.00` | Khai báo thêm trong `cost/personas.yaml` để so sánh chi phí/task thành công giữa 2 tầng model. |
+| Mục đích | Model | Giá Vào / Ra (USD/1M) | Nguồn & ghi chú triển khai |
+| :--- | :--- | :---: | :--- |
+| **Chạy chính (Demo, Eval Run 1 & Fallback)** | `cloudflare-llama-3.3-70b-fp8-fast` (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | `0.293 / 2.253` | Cloudflare Workers AI (`developers.cloudflare.com/workers-ai/platform/pricing/`). Đã chạy Eval Run 1: **21/23 = 91%**, 0 lỗi. |
+| **So sánh chi phí (`R6`) — tầng siêu rẻ** | `gemini-3.1-flash-lite` | `0.25 / 1.50` | Google AI Pricing (`ai.google.dev/gemini-api/docs/pricing`). Khai báo sẵn trong `cost/personas.yaml` để so sánh song song trong `run.py simulate`. |
 
-### 3.4. Tầng Giao Diện RPG 2D & Web API (Chốt chính thức: FastAPI + HTML / Vanilla JS)
+### 3.4. Tầng Giao Diện RPG 2D, Web Server & Audio (Thực tế CP3–CP4: 0-Dependency)
 
-Hiện tại ở **CP2**, giao diện mặc định là CLI (`codebase/app.py`). Từ **CP3–CP4**, nhóm chốt sử dụng **FastAPI serve trực tiếp giao diện Web RPG 2D (HTML5 + Tailwind CSS + Vanilla JS)** trong **1 tiến trình duy nhất** — không cần Node.js/`npm`, không cần chạy song song 2 server, nhưng vẫn đạt độ mượt tối đa cho hiệu ứng game 2D và tìm kiếm tức thì.
+Tại CP3, nhóm quyết định tối ưu sâu hơn kế hoạch FastAPI ban đầu bằng cách dựng **`codebase/web_server.py` chạy thuần `http.server.ThreadingHTTPServer` của Python Standard Library (0 dependency)** serve trực tiếp giao diện Web Game 2D (`codebase/web/`). Nhờ vậy, chỉ cần đúng **1 lệnh `python run.py`** là mở ngay ứng dụng web tại `http://127.0.0.1:8000` mà giám khảo không phải cài thêm bất kỳ gói nào (đồng thời giữ `python codebase/app.py --cli` cho chế độ dòng lệnh).
 
-| Thành phần | Công nghệ chốt | Vai trò cụ thể |
-| :--- | :--- | :--- |
-| **Web Server & REST API** | **FastAPI + Uvicorn + Pydantic v2** | Khóa chặt schema đầu vào/đầu ra, gọi trực tiếp lõi `codebase/agent.py` & `codebase/tools.py`, đồng thời serve file tĩnh giao diện tại `http://127.0.0.1:8000`. |
-| **Giao diện RPG 2D** | **HTML5 + Tailwind CSS + Vanilla JS** | Không cần bước build (Vite/Webpack). Hỗ trợ lọc món ăn Việt không dấu/viết tắt (`"ts tcdd"`) **tức thì theo từng phím gõ (`oninput`)**, trượt thanh HP/Sanity mượt và không bị reload cả trang. |
-| **Đồ họa nhân vật & NPC** | **Inline Pixel SVG / 5–6 ảnh PNG 2D + CSS `@keyframes`** | Nhân vật 2D tự đổi biểu cảm theo Debuff (*Thiếu ngủ / Mắt Gấu Trúc, Trà sữa / Quá tải đường, Hoảng loạn, Đã giải độc*) + chân dung **NPC Thẩm Phán** gõ búa tuyên án. |
-| **Màn hình Boss Alert** | **Full-screen Clinical Override (JS/CSS State)** | Khi API trả về `is_red_flag: true`, JS lập tức ẩn toàn bộ khu vực RPG 2D, bật màn hình cảnh báo đỏ khẩn cấp (gọi 115) và hiển thị nút sao chép **Phiếu Tóm Tắt Triệu Chứng Chuẩn Y Khoa**. |
-
-**Hợp đồng Endpoint dự kiến (nhẹ, rõ trách nhiệm):**
-
-| Endpoint | Mục đích | Gọi xuống lõi nào |
-| :--- | :--- | :--- |
-| `GET /` | Trả giao diện RPG 2D (`frontend/index.html`) | `StaticFiles` / `FileResponse` |
-| `GET /api/state` | Lấy `HP`, `Sanity`, `Buff/Debuff`, `Micro-Quest` và `Combat Log` 24h | `get_combat_log()` |
-| `GET /api/food/search?q=...` | Gợi ý món ăn Việt theo từng phím gõ (`"ts tcdd"`, `"bm op la"`) | `lookup_food_registry()` (`$0` LLM) |
-| `POST /api/food/log` | Nạp món ăn vào Tòa Án Dinh Dưỡng (Fast Path `$0` hoặc AI Fallback bản nháp) | `answer()` / `update_combat_log()` |
-| `POST /api/food/confirm` | Người dùng duyệt lưu bản nháp món lạ từ AI Fallback vào log | `update_combat_log(draft_only=False)` |
-| `POST /api/quest/complete` | Xác nhận hoàn thành Micro-Quest → gỡ Debuff & hồi HP | Cập nhật `_SESSION_STATES` |
-| `POST /api/triage` | **Soi Lỗi Hệ Thống**: chạy Layer 1 Boss Alert → Out-of-Scope → HAX G10 → Layer 2 LLM | `answer()` trong `codebase/agent.py` |
-
-> **Tích hợp sạch với `run.py`:** Chỉ cần cập nhật hàm `run_app()` trong `run.py` để khởi chạy `uvicorn` (và giữ tùy chọn `--cli` nếu cần); **giữ nguyên 100%** hàm `answer(text)` trong `codebase/agent.py` để các lệnh `python run.py eval` và `python run.py simulate` hoạt động độc lập hoàn toàn.
+| Thành phần | Công nghệ thực tế | Vị trí trong repo | Vai trò cụ thể |
+| :--- | :--- | :--- | :--- |
+| **Web Server & REST API** | **Python `ThreadingHTTPServer` (0 dependency)** | `codebase/web_server.py` | Gọi trực tiếp `agent.py`, `tools.py`, `ai.py`, `tracing.py` và `tts.py`; tách 2 đường dẫn: `/` (giao diện người dùng sạch) và `/debug` (trang Demo có Trace thời gian thực). |
+| **Giao diện RPG 2D** | **HTML5 + CSS + Vanilla JS** | `codebase/web/index.html`, `app.js`, `styles.css`, `capybara.js`, `sound.js`, `voice.js` | Thực đơn tranh ảnh 1 chạm, lọc món Việt không dấu/viết tắt tức thì, thanh HP/Sanity/Debuff mượt, âm thanh game và chế độ thoại. |
+| **Đồ họa Bé Capy & Món ăn** | **6 Animated WebP Bé Capy + 670 ảnh món ăn CC WebP** | `codebase/web/assets/` | Nhân vật Bé Capy tự đổi biểu cảm theo mood/Debuff + toàn bộ 670 mục ẩm thực chạy 100% offline (`~1.48 MB`). |
+| **Text-to-Voice tiếng Việt** | **Microsoft Edge Neural TTS (`edge-tts`, tùy chọn, `$0` API)** | `codebase/tts.py` | 3 giọng đọc hài hước có nhấn nhá theo mệnh đề (`chibi`, `bestie`, `bro`) + 1 giọng **Cảnh báo Y khoa** trầm tĩnh (`clinical_override=True`) tự ngắt hài khi có **Boss Alert**. |
+| **Màn hình Boss Alert** | **Full-screen Clinical Override (JS/CSS State)** | `codebase/web/app.js`, `styles.css` | Khi `is_red_flag: true`, giao diện lập tức ngắt hoàn toàn giọng RPG/hài hước, bật cảnh báo đỏ 115 và hiển thị **Phiếu Tóm Tắt Triệu Chứng Chuẩn Y Khoa** kèm nút sao chép. |
 
 ### 3.5. Kiểm Thử, Đánh Giá (Eval) & Mô Phỏng Chi Phí
 
 * **Kiểm tra cấu trúc & chấm điểm:** `python run.py check`, `python run.py eval`, `python run.py score eval/run-N.csv`, `python run.py simulate` (dựa trên `eval/benchmark.csv`, `eval/metric_spec.yaml`, `cost/personas.yaml`).
-* **Unit Test tự động (tùy chọn khuyến nghị):** `pytest` để kiểm nhanh hồi quy cho `check_red_flags()`, `mask_pii()`, `check_out_of_scope()` và `lookup_food_registry()` mỗi lần sửa code.
+* **Video dự phòng:** [docs/demo_debug_30s.mp4](./demo_debug_30s.mp4) quay luồng thao tác thật với model thật trên `/debug`.
 
 ---
 
-## 4. Cấu Hình `requirements.txt` Tối Thiểu
+## 4. Cấu Hình Phụ Thuộc Tối Thiểu
 
-* **Giai đoạn CP2 (Core CLI + Eval + Simulate):** `0` gói ngoài (chạy thuần Python 3.10+ Standard Library).
-* **Giai đoạn CP3–CP4 (bật Web UI RPG 2D bằng FastAPI + HTML/JS):** Chỉ cài đúng **3 gói nhẹ** dưới đây bằng `python -m pip install -r requirements.txt`:
-
-```txt
-fastapi>=0.115.0
-uvicorn>=0.32.0
-pydantic>=2.9.0
-
-# Tùy chọn phục vụ unit test tự động cho lớp Safety & Search
-# pytest>=8.3.0
-```
+* **Chạy toàn bộ lõi + Web Game 2D + Eval + Simulate:** **0 gói ngoài** (Python 3.10+ Standard Library).
+* **Tùy chọn bật giọng đọc Neural tiếng Việt (`tts.py`):** `python -m pip install edge-tts` (nếu không cài, ứng dụng vẫn chạy đầy đủ mọi tính năng và bỏ qua âm thanh TTS một cách an toàn).
+* **Ghi chú về `requirements.txt`:** Giữ các gói chuẩn bị mở rộng sang FastAPI/Uvicorn/Pydantic cho giai đoạn Production (Mục 6); bản hackathon hiện tại chạy trực tiếp không cần cài đặt thêm.
 
 ---
 

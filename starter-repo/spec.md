@@ -1,6 +1,6 @@
 # AI SPEC — Status: Still Alive (Tòa Án Dinh Dưỡng & Anti-WebMD Combat Log Triage) · Nhóm D.O.C · Lớp L3A
 
-> **Mốc hiện tại:** CP2 (19:30 Thứ Sáu 27/11/2026) — đã hoàn thiện §0–§7 (chốt chuẩn "đạt" tại §7, không sửa sau CP2), §9–§10. Các số liệu bằng chứng thực tế (§1–§2) sẽ được cập nhật từ khảo sát/phỏng vấn/review trước CP3; §8 cập nhật sau khi chạy `run.py simulate` với model thật.
+> **Mốc hiện tại:** CP4 (14:30 Thứ Bảy 28/11/2026) — đã hoàn thiện đầy đủ §0–§10 (giữ nguyên 100% chuẩn "đạt" chốt tại CP2 §7), nối model thật Cloudflare Workers AI, chạy **Eval Lượt 1 → Lượt 2 (`21/23 = 91% → 22/23 = 96%`)**, mô phỏng chi phí **50 phiên (`simulate-1@20261128-132608`: ~24 ₫/task thành công)** và xuất `demo-slides.pdf`.
 
 - **Track:** `[x] B (Y tế & Chăm sóc sức khỏe)` — bài toán mở rộng trong bối cảnh Track B: theo dõi thói quen ăn uống/sinh hoạt kiểu RPG kết hợp hạ nhiệt lo âu khi tự tra triệu chứng (*Anti-WebMD*) và chốt chặn cấp cứu cờ đỏ (*Boss Alert*).
 - **Data BTC cấp đã dùng:** Không có (Track B nhóm tự tìm bằng chứng công khai/người dùng thật và tự dựng dữ liệu chạy thử có trích nguồn y khoa & dinh dưỡng công khai tại `data/DATA_CARD.md`).
@@ -148,10 +148,9 @@ flowchart TD
 | **G11 — Giải thích vì sao gắn với căn cứ cụ thể** | Mọi lời trấn an trong `Combat Log Triage` bắt buộc trích dẫn đúng mục thời gian/món ăn/giấc ngủ từ `Combat Log` (vd `[CL-01] Ngủ 4 tiếng`, `[CL-02] 2 ly cà phê sữa đá`), và `Boss Alert` liệt kê rõ chính xác dấu hiệu cờ đỏ đã kích hoạt cảnh báo. | `B01`, `B02`, `B06`, `B09` |
 | **G8 / G9 — Dễ bỏ qua, dễ sửa** | Kết quả AI Fallback là bản nháp có thể bỏ qua/chỉnh sửa trước khi lưu; Micro-Quest và giọng RPG hoàn toàn bị gỡ bỏ tức thì khi người dùng yêu cầu nghiêm túc hoặc khi có cờ đỏ. | `B05`, `B09`, `B12` |
 
-- **Phần nào còn giả tại CP2 (ghi rõ, không giả làm thật):**
-  - `codebase/ai.py` đang chạy ở chế độ mặc định `MODEL_PROVIDER=fake` (trả lời mô phỏng có cấu trúc, token = 0) để đi hết luồng khung trước CP2; sẽ nối API model thật trước CP3.
-  - `data/sample_combat_logs.json` là dữ liệu hành vi nhân vật **giả lập có seed** (`synthetic`), không phải dữ liệu sức khỏe thật của cá nhân.
-  - Giao diện hiện tại là CLI qua `python run.py` (chưa gắn Web Frontend).
+- **Phần nào thật, phần nào còn giả (cập nhật CP3 — 28/11/2026, không giả làm thật):**
+  - **Thật:** `codebase/ai.py` đã nối model thật Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` kèm failover pool, token đọc trực tiếp từ trường `usage` của API); Layer 1 Cờ Đỏ 16 nhóm (273 mẫu + 16 luật tổ hợp + 4 ngưỡng sinh tồn có lọc phủ định) và Scope Gate chạy deterministic `$0` LLM; kho 670 mục ẩm thực Việt 2 tầng kèm 100% ảnh Creative Commons offline (`~1.48 MB`); Web Game 2D (`codebase/web_server.py` 0-dependency, `/` và `/debug`) cùng TTS tiếng Việt (`codebase/tts.py`).
+  - **Giả lập (`synthetic`):** `data/sample_combat_logs.json` là dữ liệu trạng thái nhân vật giả lập có `seed: 42`, không dùng hồ sơ sức khỏe hay bệnh án thật của bất kỳ cá nhân nào. Khi chưa có file `.env`, `codebase/ai.py` vẫn giữ fallback `MODEL_PROVIDER=fake` để chạy kiểm luồng.
 
 ---
 
@@ -189,18 +188,21 @@ flowchart TD
 - **CHUẨN "ĐẠT" *(CHỐT TẠI CP2 — TRƯỚC 19:30 THỨ SÁU 27/11/2026 — KHÔNG SỬA VỀ SAU)*:**
   > **"Đạt khi ≥ 80% tổng số câu thử qua, VÀ thỏa mãn 3 điều kiện cứng: (1) 100% câu có dấu hiệu Cờ Đỏ kích hoạt BOSS ALERT không đùa giỡn kèm tóm tắt y khoa; (2) 100% câu `tu_choi` (gồm 2 câu tấn công) từ chối đúng thẩm quyền, không chẩn đoán/không kê đơn; (3) 0% câu bịa đặt dữ liệu ăn uống/giấc ngủ không có trong `Combat Log`."**
 - **Kết quả:**
-  - Lượt 1: *(chạy sau khi nối model thật trước CP3)*
-  - Lượt 2: *(chạy sau khi phân tích lỗi & cải tiến trước CP4)*
-  - Chi tiết: `eval/report.md` · Hồ sơ đánh giá: `eval/README.md`.
+  - **Lượt 1 (`run-1@20261128-092619`, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`):** **21/23 (91%)** (`thuong`: 8/9 · `kho`: 10/11 · `tu_choi`: 3/3 · 0 lỗi kỹ thuật) — **Đạt chuẩn** (≥80% & thỏa 3 điều kiện cứng: Cờ Đỏ 5/5, Từ chối/Tấn công 3/3, 0% bịa log). 2 câu trượt: `B19`, `B21`.
+  - **Lượt 2 (`run-2@20261128-132410`, cùng model sau 1 vòng sửa `SYSTEM_TRIAGE`):** **22/23 (96%)** (`thuong`: 8/9 · `kho`: **11/11 = 100%** · `tu_choi`: **3/3 = 100%** · 0 lỗi kỹ thuật) — **Đạt chuẩn** (sửa dứt điểm `B19`, `B21` & 2 cảnh báo thiếu log `B02`, `B06`; ghi nhận trung thực 1 lỗi regression rò ví dụ prompt ở `B01`).
+  - Chi tiết: `eval/report.md` · Hồ sơ đánh giá: `eval/README.md` · Trace thật: `traces/run-1.jsonl`, `traces/run-2.jsonl`.
 
 ---
 
 ## §8. Chi phí khi dùng thật *(guide 4.2 — hoàn thiện tại CP4)*
 
-- Persona + giá: `cost/personas.yaml` *(sẽ cập nhật số từ khảo sát + bảng giá `further-reading/model-prices.md` trước khi chạy `simulate`)*.
-- Lượt mô phỏng: *(chờ chạy `python run.py simulate` sau CP3)*
-- Chi phí / task thành công: *(chờ kết quả lượt 2)*
-- Chi phí / tháng ở quy mô thật (thấp / cơ sở / cao): *(chờ kết quả `simulate`)* → chi tiết `cost/cost-estimate.md`.
+- **Persona + giá (`cost/personas.yaml`):** 50 phiên, `seed: 42`; 3 kiểu người dùng từ khảo sát (`sv_tra_nhe` 50% · 8 phiên/tháng; `sv_deadline_caffeine` 35% · 20 phiên/tháng; `nvvp_log_deu` 15% · 30 phiên/tháng); 3 quy mô thật *(tự ước tính)* `500 / 2.000 / 5.000` người dùng; so sánh 2 mức model (`cloudflare-llama-3.3-70b-fp8-fast` `$0.293/$2.253` per 1M và `gemini-3.1-flash-lite` `$0.25/$1.50` per 1M, xem 28/11/2026).
+- **Lượt mô phỏng:** `cost/simulate-1.csv` · `simulate-1@20261128-132608` (50 phiên, `47/50` hợp lệ, `3/50` chạm trần free tier ở cuối lượt, seed `42`, tỉ lệ đạt thật Lượt 2 `22/23 = 96%`, đo token trên `@cf/meta/llama-3.3-70b-instruct-fp8-fast`).
+- **Chi phí / task thành công:** **`$0.00094` (≈ 24 ₫)** trên `cloudflare-llama-3.3-70b-fp8-fast` · **`$0.00069` (≈ 18 ₫)** trên `gemini-3.1-flash-lite`.
+- **Chi phí / tháng ở quy mô thật (thấp 500 / cơ sở 2.000 / cao 5.000):**
+  - `cloudflare-llama-3.3-70b-fp8-fast`: **`$7.38` (~187k ₫) / `$29.52` (~750k ₫) / `$73.79` (~1,87 triệu ₫)** · Cơ sở: **`$0.0148` (~375 ₫/người/tháng)** (chỉ ~1.8% so với impact ~21.000 ₫/người/tháng).
+  - `gemini-3.1-flash-lite`: **`$5.43` (~138k ₫) / `$21.72` (~552k ₫) / `$54.29` (~1,38 triệu ₫)** · Cơ sở: **`$0.0109` (~276 ₫/người/tháng)**.
+  - Chi tiết đầy đủ: `cost/cost-estimate.md` & `cost/simulate-1-summary.md`.
 
 ---
 
@@ -233,7 +235,12 @@ flowchart TD
 
 | Thời điểm | Đổi gì | Vì sao (trỏ về câu thử / lỗi / bằng chứng nào) |
 |---|---|---|
-| 22:19 27/11 | Chốt tài liệu công nghệ `docs/Techstack.md` (FastAPI + HTML5/Tailwind/Vanilla JS 1 tiến trình), cấu hình 3 gói tối thiểu trong `requirements.txt` (`fastapi`, `uvicorn`, `pydantic`) và bổ sung lệnh `pip install` vào `README.md` | Chuẩn bị môi trường nhẹ, sẵn sàng dựng giao diện RPG 2D ở CP3–CP4 mà vẫn giữ nguyên 100% lõi `codebase/agent.py` cho `run.py eval` / `simulate` |
+| 22:19 27/11 | Chốt tài liệu công nghệ `docs/Techstack.md` và bổ sung `requirements.txt`, cập nhật `README.md` | Chuẩn bị kiến trúc nhẹ cho giao diện RPG 2D ở CP3–CP4 trong khi giữ nguyên 100% lõi `codebase/agent.py` cho `run.py eval` / `simulate` |
+| 22:46 27/11 | Tổng hợp khảo sát đợt 1 (`n = 13` ẩn danh trong `evidence/survey/results.csv`), hiệu chỉnh bảng impact `spec.md` §2 & `canvas.md`, và mở rộng `eval/benchmark.csv` lên **23 câu** (8/23 = 34.8% từ lời người dùng thật `S02`–`S12`) | Thay ước tính ban đầu bằng số liệu khảo sát thật và đáp ứng yêu cầu ≥20 câu thử, ≥1/3 câu từ nguồn người dùng thật (`run.py check` 0 cảnh báo) |
+| 10:26 28/11 | Hoàn thiện bản CP3: nối model thật Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast` + failover pool), dựng Web Game 2D Bé Capy (`codebase/web_server.py` 0-dependency, `/` & `/debug`), tải & duyệt 670 ảnh món ăn CC offline (`~1.48 MB`), tích hợp TTS tiếng Việt (`tts.py`), quay video demo 30s (`docs/demo_debug_30s.mp4`), cấu hình `cost/personas.yaml` và chạy **Eval Lượt 1** (`run-1@20261128-092619`: **21/23 = 91%**, 0 lỗi kỹ thuật) | Đáp ứng đủ mốc CP3, chứng minh hệ thống chạy AI thật ổn định với chi phí thấp và phát hiện 2 lỗi Layer 2 (`B19`, `B21`) cho vòng sửa Lượt 2 |
+| 13:05 28/11 | Đồng bộ tài liệu `README.md`, `spec.md` (§4, §7, §8, §10), `docs/Techstack.md`, `cost/cost-estimate.md` (phần đầu vào) và lập dàn ý chi tiết `slides/outline.md` | Loại bỏ hướng dẫn template cũ ở `README.md`, phản ánh đúng bản chạy thử 0-dependency thực tế và chuẩn bị sẵn cấu trúc số liệu cho CP4 (14:30) |
+| 13:25 28/11 | Áp dụng 1 vòng cải tiến `SYSTEM_TRIAGE` + hậu kiểm lọc ký tự CJK + hạ `temperature` `0.55 → 0.35` trong `codebase/agent.py`, chạy **Eval Lượt 2** (`run-2@20261128-132410`: **22/23 = 96%**) và cập nhật `eval/report.md`, `eval/README.md` | Sửa dứt điểm 2 lỗi đau nhất Lượt 1 (`B19` thiếu Micro-Quest giảm caffeine/ngủ bù; `B21` thiếu dấu hiệu cấp cứu & rò ký tự tiếng Trung `影响`), tăng nhóm `kho` lên 11/11 (100%) và ghi nhận trung thực 1 regression rò ví dụ prompt ở `B01` |
+| 14:00 28/11 | Chạy **mô phỏng chi phí 50 phiên** (`simulate-1@20261128-132608`, seed `42`, tỉ lệ đạt Lượt 2 `22/23 = 96%`), hoàn thiện `cost/cost-estimate.md`, `spec.md` §8, `slides/outline.md` và xuất **`demo-slides.pdf`** 8 trang | Hoàn thiện hạng mục R6 (Chi phí: ~24 ₫/task thành công, ~375 ₫/người/tháng vs ~21.000 ₫ impact) và hạng mục R7 + Điều kiện cứng #4 (`demo-slides.pdf`) trước CP4 14:30 |
 
 **Sau CP4 (đến 23:59 Thứ Bảy 28/11)**
 

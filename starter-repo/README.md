@@ -6,30 +6,6 @@
 
 ---
 
-## 0. Tạo repo nhóm từ khung này *(guide bước 1.0 — xoá mục này khi xong)*
-
-**Hai luật:** repo **mới, công khai (Public)** · tên `K5-Day15-<lớp>-<tên nhóm>`, vd `K5-Day15-L3A-StudyPulse` (tên nhóm viết liền, không dấu). Chép **nội dung bên trong** `starter-repo/` — `README.md`, `run.py` phải nằm ngay ở trang đầu repo.
-
-**(a) Không cần terminal — làm trên web GitHub**
-1. **New repository** → tên theo mẫu → **Public** → không tick thêm gì → tạo.
-2. Trên máy mở thư mục `starter-repo/`, **bật hiện file ẩn** (Mac Finder: `Cmd + Shift + .` · Windows: View → Show → Hidden items) để thấy `.gitignore`, `.env.example`.
-3. Trên repo vừa tạo: **Add file → Upload files** → **kéo thả** tất cả file và thư mục bên trong `starter-repo/` → **Commit changes**. Kéo thả mới giữ được thư mục con; lỗi vì nhiều file quá thì tải từng thư mục.
-4. Kiểm: có `.gitignore` chưa (hay thiếu nhất). Thiếu thì **Add file → Create new file**, tên `.gitignore`, dán nội dung từ máy.
-5. Từ giờ sửa file ngay trên web (biểu tượng bút chì → Commit). Phần code vẫn cần **một** người chạy được trên máy: trước mỗi lượt chạy tải **Code → Download ZIP** về thư mục mới (mang `.env` sang), chạy xong chỉ upload file kết quả và file vừa sửa; trong lúc đang chạy không ai sửa `eval/benchmark.csv` trên web.
-
-**(b) Dùng git**
-```bash
-git clone https://github.com/<tai-khoan>/K5-Day15-L3A-TenNhom.git
-cd K5-Day15-L3A-TenNhom
-cp -R ../duong-dan-toi/starter-repo/. .      # Windows PowerShell: Copy-Item -Recurse -Force ..\duong-dan-toi\starter-repo\* .
-git status                                   # không được có .env, data-btc/
-git add -A && git commit -m "Khung repo từ starter-repo" && git push
-```
-
-**Xong khi:** mở link repo bằng **cửa sổ ẩn danh** thấy được file (link nộp CP1) · đã mời thành viên (Settings → Collaborators) · đã điền `TEAMS.md` và `python run.py check` không báo gì ở phần "Kiểm TEAMS.md".
-
----
-
 ## Nhóm làm gì, khung làm gì
 
 | Nhóm quyết định và viết | Khung làm sẵn (không cần sửa) |
@@ -44,7 +20,7 @@ git add -A && git commit -m "Khung repo từ starter-repo" && git push
 
 ## Chạy trong 3 phút
 
-Bộ khung cần **Python 3.10 trở lên** (Python 3.9 có sẵn trên macOS vẫn chạy được, chỉ in một dòng nhắc). Phần lõi CLI / `eval` / `simulate` chạy thuần thư viện chuẩn Python; tầng Web UI RPG 2D (FastAPI) chỉ cần cài thêm 3 gói nhẹ trong `requirements.txt`.
+Toàn bộ lõi CLI, `eval`, `simulate` **và cả Web Game 2D** (`codebase/web_server.py`) chạy thuần **Python 3.10+ Standard Library (0 dependency bắt buộc)** — giám khảo không cần cài Docker, Node.js hay gói ngoài vẫn mở được giao diện web ngay. *(Tùy chọn: cài `edge-tts` nếu muốn bật giọng đọc Neural tiếng Việt có nhấn nhá).*
 
 **Bước 1 — Mở cửa sổ lệnh ngay trong thư mục repo**
 
@@ -54,19 +30,21 @@ Bộ khung cần **Python 3.10 trở lên** (Python 3.9 có sẵn trên macOS v�
 
 Gõ `dir` (Windows) hoặc `ls` (macOS / Linux): thấy `run.py` và `README.md` là đang đứng đúng chỗ.
 
-**Bước 2 — Kiểm Python, cài thư viện và chạy thử**
+**Bước 2 — Kiểm Python, nối `.env` và chạy thử**
 
 | Việc | Windows (PowerShell) | macOS / Linux |
 |---|---|---|
 | Kiểm Python | `python --version` (không được thì `py --version`) | `python3 --version` |
-| Cài thư viện Web UI (FastAPI + Uvicorn + Pydantic) | `python -m pip install -r requirements.txt` | `python3 -m pip install -r requirements.txt` |
-| Chạy bản chạy thử (chế độ giả, chưa gọi model) | `python run.py` | `python3 run.py` |
-| Kiểm bộ câu thử | `python run.py check` | `python3 run.py check` |
-| Tạo file `.env` để nối model | `copy .env.example .env` | `cp .env.example .env` |
+| Tạo file `.env` để nối model thật | `copy .env.example .env` | `cp .env.example .env` |
+| Mở **Web Game 2D** (`http://127.0.0.1:8000`) | `python run.py` | `python3 run.py` |
+| Mở chế độ dòng lệnh tối thiểu (CLI) | `python codebase/app.py --cli` | `python3 codebase/app.py --cli` |
+| Kiểm bộ câu thử & `TEAMS.md` | `python run.py check` | `python3 run.py check` |
+| *(Tùy chọn)* Bật giọng đọc Neural tiếng Việt | `python -m pip install edge-tts` | `python3 -m pip install edge-tts` |
 
+- **Hai đường dẫn Web UI:** `http://127.0.0.1:8000/` là giao diện người dùng sạch; `http://127.0.0.1:8000/debug` là trang Demo/Trace hiển thị thời gian thực các lần gọi tool, token và đường đi workflow.
 - Windows: gõ `python` mà mở Microsoft Store hoặc báo không có lệnh → dùng `py`. Chưa có Python: cài từ python.org, **tick "Add python.exe to PATH"**, mở lại PowerShell.
 - macOS: báo `command not found: python` là bình thường → dùng `python3`.
-- `python run.py` in ra "[câu trả lời giả — chưa nối model] …" là khung chạy đúng. Nối model thật: [docs/connect-model.md](docs/connect-model.md).
+- Nếu chưa điền `.env`, hệ thống tự chạy ở chế độ giả (`MODEL_PROVIDER=fake`) để kiểm luồng; hướng dẫn nối model thật (Cloudflare Workers AI / OpenAI): [docs/connect-model.md](docs/connect-model.md).
 
 Trong README này lệnh viết là `python …`; máy nhóm cần `python3` hay `py` thì gõ thay.
 
@@ -106,7 +84,7 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 
 | Thành phần | Thật / Giả | Ghi chú |
 |---|---|---|
-| Lời gọi AI ở quyết định trung tâm (`codebase/ai.py`) | **Thật (Cloudflare Workers AI)** | Nối `@cf/meta/llama-3.3-70b-instruct-fp8-fast` kèm failover pool; đã chạy đủ **Eval Run 1 (`21/23 = 91%`, 0 lỗi)** và `simulate --try` (`~19 ₫/phiên`) |
+| Lời gọi AI ở quyết định trung tâm (`codebase/ai.py`) | **Thật (Cloudflare Workers AI)** | Nối `@cf/meta/llama-3.3-70b-instruct-fp8-fast` kèm failover pool; đã chạy đủ **Eval Lượt 1 (`21/23 = 91%`) → Lượt 2 (`22/23 = 96%`, 0 lỗi)** và **Simulate 50 phiên (`~24 ₫/task thành công`, `~375 ₫/người/tháng`)** |
 | Layer 1 Red-Flag Kill-Switch (`check_red_flags`) & Scope Gate (`check_out_of_scope`) | **Thật (deterministic, `$0` LLM)** | `data/red_flags.json` (**16 nhóm lâm sàng, 273 mẫu, 16 luật tổ hợp + ngưỡng sinh tồn**, hỗ trợ lọc phủ định trực tiếp) — đạt **5/5 Cờ Đỏ** & **3/3 Từ chối/Tấn công** |
 | Vietnamese Food Registry (`lookup_food_registry`) | **Thật (kho 2 tầng + 100% ảnh CC offline)** | 143 món đa vùng miền + 18 modifiers (`data/food_registry.json`) + 527 thực phẩm Viện Dinh dưỡng (`data/vietnam_ingredients_nin.json`) = **670 mục** đều có ảnh local WebP (`~1.48 MB`) |
 | Web Game 2D & Text-to-Voice (`codebase/web_server.py`, `tts.py`) | **Thật** | Giao diện người dùng sạch tại `/` · trang Demo/Trace tại `/debug` · 6 ảnh động Bé Capy (`Animated WebP`) · 3 giọng đọc Neural tiếng Việt có nhấn nhá hài hước (`edge-tts`) + giọng y khoa nghiêm túc cho 115 · Video demo: [docs/demo_debug_30s.mp4](docs/demo_debug_30s.mp4) |
@@ -146,5 +124,5 @@ Nhóm dùng Coding Agent (Antigravity / Gemini) hỗ trợ cấu trúc tài li�
 | 4 | Bản chạy thử làm trọn lát cắt | `codebase/` · lệnh ở mục "Lệnh" |
 | 5 | Định nghĩa "tốt" + bộ câu thử | `data/DATA_CARD.md` · `eval/` |
 | 6 | Mô phỏng chi phí khi dùng thật | `cost/` |
-| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc · link video: ____ |
+| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc *(dàn ý: `slides/outline.md`)* · video dự phòng local: [docs/demo_debug_30s.mp4](docs/demo_debug_30s.mp4) · link public: `[cập nhật link YouTube/Drive mở được ở ẩn danh trước CP4]` |
 | + | *Bonus:* người dùng thử | `validation/log.md` |
