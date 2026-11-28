@@ -105,9 +105,10 @@ Nhóm dùng stack khác (Node, Streamlit, notebook…): sửa hàm `run_app()` t
 
 | Thành phần | Thật / Giả | Ghi chú |
 |---|---|---|
-| Lời gọi AI ở quyết định trung tâm (`codebase/ai.py`) | **Giả tại CP2 (`fake`) → Thật từ CP3** | Đang chạy khung chế độ `fake` cho CP2; sẽ nối model thật (`.env`) trước CP3 |
-| Layer 1 Red-Flag Kill-Switch (`check_red_flags`) & Scope Gate (`check_out_of_scope`) | **Thật (deterministic)** | `data/red_flags.json` (**16 nhóm lâm sàng, 273 mẫu, 16 luật tổ hợp + ngưỡng sinh tồn** đối chiếu NHS/Mayo/WHO/Bộ Y tế/Bạch Mai) |
-| Vietnamese Food Registry (`lookup_food_registry`) | **Thật (kho 2 tầng chuẩn hóa)** | 143 món đa vùng miền + 18 modifiers (`data/food_registry.json`) + 527 thực phẩm Viện Dinh dưỡng (`data/vietnam_ingredients_nin.json`) = **670 mục** |
+| Lời gọi AI ở quyết định trung tâm (`codebase/ai.py`) | **Thật (Cloudflare Workers AI)** | Nối `@cf/meta/llama-3.3-70b-instruct-fp8-fast` kèm failover pool; đã chạy đủ **Eval Run 1 (`21/23 = 91%`, 0 lỗi)** và `simulate --try` (`~19 ₫/phiên`) |
+| Layer 1 Red-Flag Kill-Switch (`check_red_flags`) & Scope Gate (`check_out_of_scope`) | **Thật (deterministic, `$0` LLM)** | `data/red_flags.json` (**16 nhóm lâm sàng, 273 mẫu, 16 luật tổ hợp + ngưỡng sinh tồn**, hỗ trợ lọc phủ định trực tiếp) — đạt **5/5 Cờ Đỏ** & **3/3 Từ chối/Tấn công** |
+| Vietnamese Food Registry (`lookup_food_registry`) | **Thật (kho 2 tầng + 100% ảnh CC offline)** | 143 món đa vùng miền + 18 modifiers (`data/food_registry.json`) + 527 thực phẩm Viện Dinh dưỡng (`data/vietnam_ingredients_nin.json`) = **670 mục** đều có ảnh local WebP (`~1.48 MB`) |
+| Web Game 2D & Text-to-Voice (`codebase/web_server.py`, `tts.py`) | **Thật** | Giao diện người dùng sạch tại `/` · trang Demo/Trace tại `/debug` · 6 ảnh động Bé Capy (`Animated WebP`) · 3 giọng đọc Neural tiếng Việt có nhấn nhá hài hước (`edge-tts`) + giọng y khoa nghiêm túc cho 115 · Video demo: [docs/demo_debug_30s.mp4](docs/demo_debug_30s.mp4) |
 | Combat Log nhân vật (`data/sample_combat_logs.json`) | **Giả lập (`synthetic`, seed 42)** | Không dùng dữ liệu sức khỏe thật của cá nhân |
 
 ## Dùng AI vào việc gì

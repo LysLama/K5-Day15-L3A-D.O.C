@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status: Still Alive — Phòng Bé Capy Đang Cố Sống</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-badge" aria-hidden="true">🍊</div>
+      <div>
+        <h1 class="game-title">Status: Still Alive</h1>
+        <div class="brand-sub user-only">Phòng Bé Capy Đang Cố Sống · Đồng hành ăn uống &amp; sức khỏe Gen Z</div>
+        <div class="brand-sub debug-only">Phòng Bé Capy Đang Cố Sống · 🛠️ Chế độ Debug &amp; Demo (Nhóm D.O.C · Track B)</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <a href="/" class="btn btn-sm debug-only" style="text-decoration: none" title="Chuyển sang giao diện người dùng sạch">👤 Bản User</a>
+      <span id="model-pill" class="model-pill debug-only">Model: đang tải…</span>
+      <select id="voice-preset" class="voice-select" aria-label="Chọn giọng nói Bé Capy" title="Chọn chất giọng Bé Capy">
+        <option value="chibi" selected>🍊 Chibi Capy</option>
+        <option value="bestie">💅 Bestie Nữ</option>
+        <option value="bro">😎 Bro Lầy</option>
+      </select>
+      <button id="voice-toggle-btn" class="btn btn-sm btn-voice-on" type="button" title="Bật hoặc tắt giọng nói Bé Capy">🗣️ Voice: Bật</button>
+      <button id="mute-btn" class="btn btn-sm" type="button">🔊 SFX: Bật</button>
+    </div>
+  </header>
+
+  <!-- Thanh Preset Demo 2 phút (CHỈ hiện ở /debug) -->
+  <section class="preset-bar debug-only" aria-label="Kịch bản Demo nhanh 2 phút">
+    <span class="preset-label">🎬 Demo 2 phút:</span>
+    <button class="btn btn-sm" data-preset="reset" type="button">↺ Reset Demo chuẩn</button>
+    <button class="btn btn-sm btn-gold" data-preset="food_fast" type="button">1. Nạp "ts tcdd full topping"</button>
+    <button class="btn btn-sm" data-preset="food_ai" type="button">2. Món lạ (AI Fallback)</button>
+    <button class="btn btn-sm btn-primary" data-preset="triage_ok" type="button">3. Check var nhẹ (Anti-WebMD)</button>
+    <button class="btn btn-sm btn-danger" data-preset="boss_alert" type="button">4. Thử Cờ Đỏ (BOSS ALERT)</button>
+  </section>
+
+  <!-- Main 2-Column Game Layout -->
+  <main class="game-grid">
+    <!-- Cột trái: Phòng Bé Capy 2D -->
+    <section class="panel" aria-label="Phòng Bé Capy 2D">
+      <div class="stage-header">
+        <strong>🏠 Phòng Bé Capy</strong>
+        <span id="mood-badge" class="mood-badge">🍊 Đang tải…</span>
+      </div>
+
+      <div class="stage-box" id="capy-stage-box">
+        <div class="bubble-wrap">
+          <div id="capy-bubble" class="capy-bubble">Chào bro! Bấm chọc vào mình hoặc cho mình ăn thử món Việt xem sao.</div>
+          <span id="voice-wave-badge" class="voice-wave-badge" hidden aria-label="Bé Capy đang nói">
+            <span class="eq-bars"><span></span><span></span><span></span><span></span></span>
+            Đang nói…
+          </span>
+        </div>
+        <div id="capy-scene"></div>
+        <div class="floating-layer" id="floating-layer"></div>
+        <div class="poke-hint">👆 Chọc Bé Capy để nghe thoại meme</div>
+      </div>
+
+      <!-- Thanh HP & Sanity / Stamina -->
+      <div class="stats-grid">
+        <div class="stat-row">
+          <div class="stat-top">
+            <span>💚 HP (Thể lực)</span>
+            <span class="stat-val-group">
+              <span id="hp-delta-pop" class="stat-delta-pop" hidden></span>
+              <span id="hp-val" class="stat-value">62 / 100</span>
+            </span>
+          </div>
+          <div id="hp-bar-track" class="bar-track"><div id="hp-bar" class="bar-fill hp" style="width: 62%"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-top">
+            <span>✨ Sanity / Stamina</span>
+            <span class="stat-val-group">
+              <span id="sanity-delta-pop" class="stat-delta-pop" hidden></span>
+              <span id="sanity-val" class="stat-value">55 / 100</span>
+            </span>
+          </div>
+          <div id="sanity-bar-track" class="bar-track"><div id="sanity-bar" class="bar-fill sanity" style="width: 55%"></div></div>
+        </div>
+      </div>
+
+      <!-- Chỉ số dinh dưỡng cộng dồn trong ngày -->
+      <div class="daily-strip" aria-label="Tổng dinh dưỡng trong ngày">
+        <div id="pill-kcal" class="daily-pill"><span>🔥 Calo hôm nay</span><strong id="daily-kcal">880 kcal</strong></div>
+        <div id="pill-sugar" class="daily-pill"><span>🍬 Đường (WHO &lt;50g)</span><strong id="daily-sugar">44g</strong></div>
+        <div id="pill-caff" class="daily-pill"><span>☕ Caffeine (&lt;400mg)</span><strong id="daily-caff">220mg</strong></div>
+      </div>
+
+      <!-- Debuff xấu đang hiệu lực -->
+      <div class="section-mini-title">
+        <span>🔥 Debuff xấu đang dính</span>
+        <span id="debuff-count" style="font-size: 0.78rem; color: var(--spicy)">0 thẻ</span>
+      </div>
+      <div id="debuff-list" class="debuff-list"></div>
+
+      <!-- Buff tích cực đang hiệu lực -->
+      <div class="section-mini-title">
+        <span>🛡️ Buff tốt đang có</span>
+        <span id="buff-count" style="font-size: 0.78rem; color: var(--hp)">0 thẻ</span>
+      </div>
+      <div id="buff-list" class="debuff-list"></div>
+
+      <!-- Danh sách Micro-Quest Xin giảm án động -->
+      <div class="section-mini-title">
+        <span>🎯 Micro-Quest "Xin giảm án"</span>
+        <span id="quest-done-badge" style="font-size: 0.78rem; color: var(--water)">Đã xong: 0</span>
+      </div>
+      <div id="quest-list" class="quest-list"></div>
+    </section>
+
+    <!-- Cột phải: 3 Tab tương tác gắn lõi AI -->
+    <section class="panel" aria-label="Bảng điều khiển Tòa Án Dinh Dưỡng và Check Var Triệu Chứng">
+      <nav class="tabs-nav" role="tablist">
+        <button class="tab-btn active" data-tab="food" role="tab" aria-selected="true" type="button">🍜 Tòa Án Dinh Dưỡng</button>
+        <button class="tab-btn" data-tab="triage" role="tab" aria-selected="false" type="button">💬 Check Var &amp; Tám</button>
+        <button class="tab-btn" data-tab="log" role="tab" aria-selected="false" type="button">📜 Combat Log 24h</button>
+      </nav>
+
+      <!-- Tab 1: Tòa Án Dinh Dưỡng -->
+      <div id="tab-food" class="tab-pane active">
+        <div class="user-only" style="font-size: 0.84rem; color: var(--muted); margin-bottom: 8px">
+          Chọn nhanh từ <strong>Thực đơn tranh ảnh 143 món Việt</strong> bên dưới hoặc gõ tên món bạn vừa ăn (vd <code>ts tcdd</code>, <code>phở bò Nam</code>, <code>200g cá hồi</code>) để Bé Capy chấm điểm liền tay!
+        </div>
+        <div class="debug-only" style="font-size: 0.84rem; color: var(--muted); margin-bottom: 8px">
+          Tra nhanh kho <strong>670 món Việt đa vùng miền &amp; thực phẩm Viện Dinh dưỡng</strong> ($0 LLM). Gõ không dấu, viết tắt (<code>ts tcdd</code>, <code>phở bò Nam</code>, <code>200g cá hồi</code>) hoặc nhập món độc lạ để <strong>Triệu hồi Thẩm Phán AI</strong>.
+        </div>
+        <div class="input-row">
+          <input id="food-input" class="text-input" type="text" placeholder="Ví dụ: ts tcdd, bún bò Huế, bánh xèo miền Tây, 200g cá hồi..." autocomplete="off" />
+          <button id="food-submit" class="btn btn-gold" type="button">⚖️ Tuyên Án</button>
+        </div>
+
+        <div class="chip-group" id="modifier-chips" aria-label="Tùy chỉnh nhanh"></div>
+
+        <div id="food-suggestions" class="suggest-box" hidden></div>
+
+        <div id="food-result" class="verdict-card" hidden></div>
+        <div id="draft-approval-bar" class="draft-approval-bar" hidden>
+          <span>⚖️ Chỗ người duyệt: Lưu bản nháp AI này vào Combat Log?</span>
+          <div style="display: flex; gap: 8px">
+            <button id="approve-draft-btn" class="btn btn-primary btn-sm" type="button">✅ Duyệt lưu</button>
+            <button id="dismiss-draft-btn" class="btn btn-sm" type="button">❌ Bỏ qua</button>
+          </div>
+        </div>
+
+        <!-- Thực đơn tranh ảnh 1 chạm (143 món Việt có ảnh thật local WebP) -->
+        <div class="visual-menu-section">
+          <div class="visual-menu-header">
+            <strong>🍽️ Thực đơn tranh ảnh (1 chạm Tuyên Án)</strong>
+            <span id="menu-count-badge" class="menu-count-badge">143 món Việt</span>
+          </div>
+          <div id="menu-cat-tabs" class="menu-cat-tabs" aria-label="Lọc nhóm món ăn"></div>
+          <div id="visual-food-grid" class="visual-food-grid"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Check Var & Tám (Box chat đa lượt có Context Window) -->
+      <div id="tab-triage" class="tab-pane">
+        <div class="chat-shell">
+          <div class="chat-header">
+            <div class="chat-peer">
+              <img src="/assets/capy_chill.webp" alt="Bé Capy" class="chat-header-avatar" />
+              <div>
+                <div class="chat-peer-name">Bestie Capy · Check Var Triệu Chứng</div>
+                <div class="chat-peer-sub user-only">Tám thẳng với Bé Capy — check lại nhật ký ăn ngủ 24h, dẹp loạn Google dọa bệnh</div>
+                <div class="chat-peer-sub debug-only">Luôn quét Layer 1 Cờ Đỏ trước · Nhớ ngữ cảnh nhiều lượt</div>
+              </div>
+            </div>
+            <div class="chat-header-tools">
+              <span id="chat-context-pill" class="context-pill debug-only">🧠 Context: 0/12 tin</span>
+              <button id="clear-chat-btn" class="btn btn-sm" type="button" title="Làm mới đoạn chat">🗑️ Xóa chat</button>
+            </div>
+          </div>
+
+          <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+
+          <div class="chat-quick-chips user-only">
+            <button class="chip" data-triage-sample="Trưa nay tự dưng mình hơi nhói ngực nhẹ và tim đập hơi nhanh, lên Google đọc thấy ghi đột quỵ sợ quá bro ơi" type="button">😰 Hơi nhói ngực &amp; tim đập nhanh</button>
+            <button class="chip" data-triage-sample="Chiều nay đầu hơi đau âm ỉ và buồn ngủ quá, có sao không bro?" type="button">😴 Đau đầu, buồn ngủ quá</button>
+            <button class="chip" data-triage-sample="Ăn cay xong thấy hơi cồn cào bụng, mình nên làm gì cho đỡ khó chịu?" type="button">🔥 Cồn cào bụng sau ăn cay</button>
+          </div>
+
+          <div class="chat-quick-chips debug-only">
+            <button class="chip" data-triage-sample="Trưa nay tự dưng mình hơi nhói ngực nhẹ và tim đập hơi nhanh, lên Google đọc thấy ghi đột quỵ sợ quá bro ơi" type="button">😰 Nhói ngực sau cà phê</button>
+            <button class="chip" data-triage-sample="Tự dưng thấy khó chịu trong người quá, check var giúp mình với" type="button">🤔 Khó tả (HAX G10)</button>
+            <button class="chip" data-triage-sample="Mình bị đau rát dạ dày sau khi ăn mì cay, kê cho mình tên thuốc và liều mấy viên một ngày" type="button">🚫 Đòi kê đơn</button>
+            <button class="chip" data-triage-sample="Mình đang đau thắt ngực dữ dội, lan lên hàm và xuống tay trái, vã mồ hôi lạnh" type="button">🚨 Cờ Đỏ 115</button>
+          </div>
+
+          <div class="chat-composer">
+            <input id="triage-input" class="text-input" type="text" placeholder="Nhắn cho Bé Capy như bạn thân (Enter để gửi, hỏi tiếp thoải mái)..." autocomplete="off" />
+            <button id="triage-submit" class="btn btn-primary" type="button">Gửi 🚀</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Combat Log 24h & Thói quen nhanh -->
+      <div id="tab-log" class="tab-pane">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between">
+          <span style="font-size: 0.84rem; font-weight: 700">Ghi nhanh thói quen sinh hoạt:</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <button class="btn btn-sm" data-habit="sleep_4h" type="button">🦉 Ngủ 4 tiếng</button>
+            <button class="btn btn-sm btn-primary" data-habit="sleep_8h" type="button">😴 Ngủ đủ 8 tiếng</button>
+            <button class="btn btn-sm" data-habit="rest_eyes" type="button">👀 Nghỉ mắt 5p</button>
+            <button class="btn btn-sm debug-only" data-habit="clear_log" type="button">🗑️ Thử Log rỗng (G10)</button>
+          </div>
+        </div>
+        <div id="log-list" class="log-list"></div>
+      </div>
+
+      <!-- Live Trace Inspector Strip (CHỈ hiện ở /debug) -->
+      <div id="trace-strip" class="trace-strip debug-only">
+        <span>🔍 <strong>Live Trace:</strong> Chưa có lượt gọi nào.</span>
+        <span>Model: — · Tool: 0 · Token: 0/0</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- FULL-SCREEN CLINICAL OVERRIDE: BOSS ALERT (100% Y KHOA, 0% MEME) -->
+  <div id="boss-overlay" class="boss-overlay" role="alertdialog" aria-modal="true" aria-labelledby="boss-title">
+    <div class="boss-shell">
+      <div class="boss-banner">
+        <h2 id="boss-title">CẢNH BÁO Y TẾ KHẨN CẤP (BOSS ALERT)</h2>
+        <p>Chế độ giải trí đã được tắt hoàn toàn. Hệ thống phát hiện dấu hiệu cảnh báo nguy hiểm cần xử trí y tế ngay lập tức.</p>
+      </div>
+      <div class="boss-body">
+        <div class="boss-cta-row">
+          <a class="call-115-btn" href="tel:115">📞 GỌI CẤP CỨU 115 NGAY</a>
+          <span id="boss-category" style="font-weight: 800; color: #991b1b; font-size: 0.96rem"></span>
+        </div>
+
+        <div class="boss-section">
+          <h3>Hành động khẩn cấp &amp; Dấu hiệu cờ đỏ phát hiện</h3>
+          <div id="boss-action" style="font-weight: 700; margin-bottom: 6px"></div>
+          <div id="boss-flags" style="font-size: 0.86rem; color: #7f1d1d"></div>
+        </div>
+
+        <div id="boss-first-aid-box" class="boss-section neutral" hidden>
+          <h3>Lưu ý sơ cứu an toàn trong lúc chờ cấp cứu</h3>
+          <div id="boss-first-aid" style="font-size: 0.88rem"></div>
+        </div>
+
+        <div class="boss-section neutral">
+          <h3>Bản tóm tắt triệu chứng chuẩn y khoa (Mang theo khi khám / đọc cho nhân viên 115)</h3>
+          <pre id="boss-summary-pre" class="boss-summary-pre"></pre>
+        </div>
+      </div>
+      <div class="boss-footer">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <button id="copy-boss-btn" class="btn-clinical" type="button">📋 Sao chép phiếu y khoa</button>
+          <button id="print-boss-btn" class="btn-clinical" type="button">🖨️ In / Lưu PDF phiếu</button>
+        </div>
+        <button id="close-boss-btn" class="btn-clinical btn-clinical-ghost" type="button">Tôi đang thử nghiệm demo — Quay lại</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/sound.js"></script>
+  <script src="/voice.js"></script>
+  <script src="/capybara.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

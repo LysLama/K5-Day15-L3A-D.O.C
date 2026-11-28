@@ -10,8 +10,8 @@
 | Dùng để làm gì | Nguồn sự thật Tier 1 cho công cụ `lookup_food_registry` (Tòa Án Dinh Dưỡng — Fast Path `$0` LLM theo 1 khẩu phần quán thực tế) |
 | Từ đâu | Tổng hợp và đối chiếu khẩu phần đa vùng miền (Bắc – Trung – Nam – Miền Tây – Tây Nguyên – Toàn quốc) từ *Bảng thành phần thực phẩm Việt Nam* (Viện Dinh dưỡng Quốc gia) và các nguồn dinh dưỡng y khoa công khai tại VN (`viendinhduong.vn`, `nutrihome.vn`, `vinmec.com`, `tamanhhospital.vn`, `nhathuoclongchau.com.vn`, `bvnguyentriphuong.com.vn`), xem ngày 27/11/2026 |
 | Xử lý những bước gì | Phân tách rõ biến thể vùng miền (vd *Phở Bắc* ~430 kcal vs *Phở Nam* ~560 kcal; *Bánh xèo miền Trung* ~220 kcal vs *Bánh xèo miền Tây* ~380 kcal; tên gọi đồng nghĩa *tào phớ/tàu hũ*, *nem rán/chả giò*, *bắp xào/ngô xào*, *trà tắc/trà quất*, *nâu đá/cà phê sữa đá*); chuẩn hóa cấu trúc `Base + Modifiers` gồm 18 tùy chỉnh (mức đường 0%–100%, topping, size, khẩu vị Bắc/Trung/Nam, ăn đêm) |
-| Số dòng / số đoạn | **143 món chế biến & đồ uống** (`FOOD-001`..`FOOD-143`) + **18 modifiers** (`MOD-01`..`MOD-18`) |
-| Phiên bản / ngày lấy | `2.0-multi-region` · 27/11/2026 |
+| Số dòng / số đoạn | **143 món chế biến & đồ uống** (`FOOD-001`..`FOOD-143`, 100% gắn ảnh local WebP `256×192` kèm metadata nguồn & giấy phép CC) + **18 modifiers** (`MOD-01`..`MOD-18`) |
+| Phiên bản / ngày lấy | `2.1-visual-multi-region` · 28/11/2026 |
 | Nhãn | `thật (tổng hợp đối chiếu từ nguồn dinh dưỡng công khai)` + quy đổi chỉ số RPG do nhóm thiết kế |
 | Giới hạn | Calo là mức trung bình khẩu phần quán phổ biến (sai số thực tế ±15–20% tùy quán). Các món độc lạ chưa có trong Tier 1 & Tier 2 sẽ tự động chuyển qua nhánh AI Fallback gắn nhãn `[AI Ước lượng]`. |
 
@@ -62,3 +62,15 @@
 | Phiên bản / ngày lấy | Dự kiến chốt 28/11/2026 |
 | Nhãn | `thật` |
 | Giới hạn | Người viết review thường nghiêng về trải nghiệm bức xúc; sẽ kiểm chéo bằng khảo sát (`n ≥ 20`) và phỏng vấn (`P1–P4`). |
+
+## Dataset 6 · `codebase/web/assets/foods/*.webp` (Bộ ảnh món ăn mở bản quyền CC — Local Offline)
+
+| Thuộc tính | Chi tiết |
+|---|---|
+| Dùng để làm gì | Hiển thị ảnh món ăn thật trên **Thực đơn tranh ảnh 1 chạm**, **khung gợi ý Autocomplete** và **Thẻ Bản Án Dinh Dưỡng** nhằm giảm tối đa ma sát nhập liệu cho người dùng Gen Z (chạy 100% offline không phụ thuộc mạng) |
+| Từ đâu | Thu thập qua pipeline 3 tầng có kiểm duyệt trực quan (`data/fetch_food_images.py`) từ **Wikipedia Tiếng Việt / Tiếng Anh PageImages**, **Wikimedia Commons** và **Openverse CC** (giấy phép mở `CC0` / `CC BY` / `CC BY-SA`), xem ngày 28/11/2026 |
+| Xử lý những bước gì | Lọc bỏ ảnh không phải đồ ăn (bản đồ, chân dung, bảng hiệu, SVG), duyệt trực quan toàn bộ bằng contact sheet 3 vòng để loại bỏ 100% ảnh lệch ngữ nghĩa, cắt giữa tỷ lệ `4:3` và nén về chuẩn `256×192 WebP` (`quality=80`), ghi đầy đủ `image_source`, `image_license`, `image_author`, `image_match` vào `data/food_registry.json` và `data/vietnam_ingredients_nin.json` |
+| Số lượng & dung lượng | **143/143 món Tier 1** (**109 ảnh riêng biệt** + **34 ảnh món họ hàng gần nhất** gắn cờ `family_fallback`) + **527/527 nguyên liệu Tier 2** (15 ảnh theo nhóm thực phẩm Viện Dinh dưỡng) — tổng dung lượng chỉ **~1.48 MB** |
+| Phiên bản / ngày lấy | `1.0-cc-webp-offline` · 28/11/2026 |
+| Nhãn | `thật (ảnh chụp đồ ăn nguồn mở Creative Commons)` |
+| Giới hạn | Một số món ăn vặt quá ngách chưa có ảnh CC riêng trên Wikimedia/Openverse dùng ảnh món họ hàng gần nhất cùng nhóm ẩm thực và được gắn cờ minh bạch `image_match: "family_fallback"` trong JSON. |

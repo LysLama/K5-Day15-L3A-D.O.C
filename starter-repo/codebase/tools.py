@@ -53,6 +53,25 @@ def mask_pii(text: str) -> dict:
     return {"masked_text": masked, "redacted_count": count}
 
 
+def _has_positive_flag(padded: str, pat: str) -> bool:
+    """Kiểm khớp ranh giới từ và loại trừ trường hợp người dùng PHỦ ĐỊNH trực tiếp (vd 'không lan lên hàm', 'không khó thở')."""
+    needle = " " + pat.strip() + " "
+    start = 0
+    neg_re = re.compile(r"(?:^|\s)(?:khong|ko|chua|chang)(?:\s+(?:bi|co|he|thay|bi\s+dau))?(?:\s+[a-z0-9]+){0,3}\s*$")
+    while True:
+        idx = padded.find(needle, start)
+        if idx == -1:
+            return False
+        prefix = padded[max(0, idx - 32):idx + 1]
+        # Cắt tại từ nối đối lập để câu kiểu "không sốt nhưng đau thắt ngực" vẫn bắt đúng cờ đỏ
+        for sep in (" nhung ", " tuy nhien ", " chi bi ", " con bi "):
+            if sep in prefix:
+                prefix = prefix.split(sep)[-1]
+        if not neg_re.search(prefix):
+            return True
+        start = idx + 1
+
+
 @tool
 def check_red_flags(text: str) -> dict:
     """Tên: check_red_flags. Input: chuỗi mô tả triệu chứng đã che PII (str).
@@ -67,10 +86,10 @@ def check_red_flags(text: str) -> dict:
     first_aid = ""
     urgency = "NONE"
 
-    # 1. Quét 16 nhóm cờ đỏ lâm sàng (ưu tiên khớp theo ranh giới từ)
+    # 1. Quét 16 nhóm cờ đỏ lâm sàng (khớp ranh giới từ + loại trừ phủ định trực tiếp)
     for cat in data.get("categories", []):
         for pat in cat.get("patterns", []):
-            if (" " + pat.strip() + " ") in padded:
+            if _has_positive_flag(padded, pat):
                 matched.append(pat)
                 if not category:
                     category = cat["name"]
@@ -78,12 +97,12 @@ def check_red_flags(text: str) -> dict:
                     first_aid = cat.get("first_aid_note", "")
                     urgency = cat.get("urgency", "EMERGENCY_115")
 
-    # 2. Quét 16 luật tổ hợp triệu chứng đa hệ (khớp ranh giới từ để tránh 'oi' khớp vào 'hoi')
+    # 2. Quét 16 luật tổ hợp triệu chứng đa hệ (khớp ranh giới từ + loại trừ phủ định trực tiếp)
     for combo in data.get("combo_rules", []):
         groups = combo.get("all_groups", [])
         hits = []
         for grp in groups:
-            hit = next((kw for kw in grp if (" " + kw.strip() + " ") in padded), None)
+            hit = next((kw for kw in grp if _has_positive_flag(padded, kw)), None)
             if hit:
                 hits.append(hit.strip())
         if len(hits) == len(groups) and groups:
@@ -322,6 +341,8 @@ def lookup_food_registry(query: str) -> dict:
                     "id": it["id"],
                     "name": "%s (%dg · %s)" % (it["name"], int(round(grams)), it["category"]),
                     "region": "Chuẩn Viện Dinh dưỡng (VN)",
+                    "category": it.get("category", ""),
+                    "image": it.get("image", ""),
                     "kcal": kcal_scaled,
                     "sugar_g": 0,
                     "caffeine_mg": 0,
@@ -351,32 +372,187 @@ def lookup_food_registry(query: str) -> dict:
     return {"found": False, "tier": "none", "items": [], "modifiers": [], "totals": {}}
 
 
-@tool
-def get_combat_log(user_id: str = "demo_sv_01", inline_log: str = "") -> dict:
-    """Tên: get_combat_log. Input: user_id (str) và inline_log tùy chọn trích từ '[Log: ...]' (str).
-    Output: {"has_log": bool, "entries": list, "active_debuffs": list, "hp": int, "sanity": int}.
-    Tác động ra ngoài: KHÔNG (chỉ đọc data/sample_combat_logs.json hoặc trạng thái phiên trong bộ nhớ)."""
-    if inline_log is not None and inline_log != "":
-        norm_inline = normalize_vi(inline_log)
-        if norm_inline in ("rong", "trong", "khong co", "none", "empty"):
-            return {"has_log": False, "entries": [], "active_debuffs": [], "hp": 100, "sanity": 100}
-        parts = [p.strip() for p in re.split(r"[;\n]+", inline_log) if p.strip()]
-        entries = [{"id": "CL-%02d" % (i + 1), "time": "24h qua", "type": "log", "summary": p} for i, p in enumerate(parts)]
-        return {"has_log": bool(entries), "entries": entries, "active_debuffs": [], "hp": 70, "sanity": 65}
+def _is_buff_text(effect_text: str) -> bool:
+    """Phân biệt rõ Buff tích cực vs Debuff tiêu cực."""
+    low = normalize_vi(effect_text)
+    return (
+        low.startswith("buff")
+        or "khong co debuff xau" in low
+        or "giai doc" in low
+        or "thanh loc" in low
+        or "hoi phuc" in low
+        or "hoan thanh micro-quest" in low
+    )
 
+
+def _infer_quest_meta(quest_text: str) -> dict:
+    low = normalize_vi(quest_text)
+    if any(k in low for k in ("nuoc am", "tra", "diu da day", "khong nam")):
+        return {"icon": "🫖", "action_verb": "🫖 Uống ngụm ấm", "steps_needed": 2, "hp_reward": 10, "sanity_reward": 6}
+    if any(k in low for k in ("di bo", "di lai", "gian co")):
+        return {"icon": "🚶", "action_verb": "🚶 Đi lại nhẹ", "steps_needed": 2, "hp_reward": 10, "sanity_reward": 8}
+    if any(k in low for k in ("nghi mat", "ngu", "tho sau")):
+        return {"icon": "👀", "action_verb": "👀 Nghỉ mắt/Thở", "steps_needed": 2, "hp_reward": 12, "sanity_reward": 10}
+    if any(k in low for k in ("rau", "trai cay", "an lot da")):
+        return {"icon": "🥗", "action_verb": "🥗 Bổ sung xơ", "steps_needed": 2, "hp_reward": 10, "sanity_reward": 6}
+    return {"icon": "💧", "action_verb": "💧 Rót nước", "steps_needed": 3, "hp_reward": 12, "sanity_reward": 6}
+
+
+def _ensure_session_state(user_id: str = "demo_sv_01") -> dict:
+    """Khởi tạo trạng thái phiên đầy đủ: active_buffs, active_debuffs, active_quests, daily_totals."""
     if user_id not in _SESSION_STATES:
         data = _load_json("sample_combat_logs.json")
         profiles = data.get("profiles", {})
         base = profiles.get(user_id) or profiles.get(data.get("default_user_id", "demo_sv_01")) or {
             "hp": 100, "sanity": 100, "active_debuffs": [], "entries": []
         }
-        _SESSION_STATES[user_id] = json.loads(json.dumps(base))
+        st = json.loads(json.dumps(base))
+        st.setdefault("active_buffs", [])
+        st.setdefault("active_debuffs", [])
+        # Khởi tạo chỉ số dinh dưỡng trong ngày khớp với hồ sơ mẫu demo_sv_01 (2 ly cf + mì cay)
+        if user_id == "demo_sv_01":
+            st.setdefault("daily_kcal", 880)
+            st.setdefault("daily_sugar_g", 44)
+            st.setdefault("daily_caffeine_mg", 220)
+            st.setdefault("active_quests", [
+                {
+                    "id": "MQ-01",
+                    "title": "Uống 400ml nước lọc để giảm tải Caffeine từ 2 ly cà phê sữa đá",
+                    "icon": "💧",
+                    "action_verb": "💧 Rót nước",
+                    "steps_needed": 3,
+                    "progress": 0,
+                    "target_debuff": "Quá Tải Caffeine",
+                    "hp_reward": 12,
+                    "sanity_reward": 6,
+                },
+                {
+                    "id": "MQ-02",
+                    "title": "Nghỉ mắt 5 phút & chợp mắt ngắn gỡ Debuff Mắt Gấu Trúc",
+                    "icon": "👀",
+                    "action_verb": "👀 Nghỉ mắt",
+                    "steps_needed": 2,
+                    "progress": 0,
+                    "target_debuff": "Mắt Gấu Trúc",
+                    "hp_reward": 12,
+                    "sanity_reward": 10,
+                },
+            ])
+        else:
+            st.setdefault("daily_kcal", 0)
+            st.setdefault("daily_sugar_g", 0)
+            st.setdefault("daily_caffeine_mg", 0)
+            st.setdefault("active_quests", [])
+        st.setdefault("quests_completed", 0)
+        st.setdefault("quest_seq", len(st["active_quests"]) + 1)
+        st.setdefault("chat_history", [])
+        _SESSION_STATES[user_id] = st
+    return _SESSION_STATES[user_id]
 
-    state = _SESSION_STATES[user_id]
+
+def get_chat_history(user_id: str = "demo_sv_01") -> list:
+    """Lấy lịch sử chat nhiều lượt trong context window (tối đa 12 tin nhắn gần nhất)."""
+    cur = _ensure_session_state(user_id)
+    return list(cur.get("chat_history", []))
+
+
+def append_chat_turn(user_id: str, user_text: str, assistant_text: str, mode: str = "triage_ok", meta: str = "") -> list:
+    """Lưu thêm 1 cặp hỏi-đáp vào context window của phiên chat (giữ tối đa 12 tin = 6 lượt)."""
+    cur = _ensure_session_state(user_id)
+    hist = cur.setdefault("chat_history", [])
+    hist.append({"role": "user", "content": user_text})
+    hist.append({"role": "assistant", "content": assistant_text, "mode": mode, "meta": meta})
+    if len(hist) > 12:
+        cur["chat_history"] = hist[-12:]
+    return list(cur["chat_history"])
+
+
+def clear_chat_history(user_id: str = "demo_sv_01") -> list:
+    """Xóa sạch context window cuộc trò chuyện hiện tại."""
+    cur = _ensure_session_state(user_id)
+    cur["chat_history"] = []
+    return []
+
+
+def _upsert_effect(effect_list: list, code: str, name: str, detail: str, ttl_hours: int):
+    """Cập nhật hoặc thêm mới Buff/Debuff, tránh trùng thẻ lặp vô hạn."""
+    key = normalize_vi(name).split("(")[0].strip()
+    for existing in effect_list:
+        ex_key = normalize_vi(existing.get("name", "")).split("(")[0].strip()
+        if ex_key == key or (key and key in ex_key) or (ex_key and ex_key in key):
+            existing["detail"] = detail
+            existing["ttl_hours"] = max(int(existing.get("ttl_hours") or 0), int(ttl_hours or 3))
+            return
+    effect_list.append({
+        "code": code,
+        "name": name,
+        "detail": detail,
+        "ttl_hours": int(ttl_hours or 3),
+    })
+
+
+def _add_quest(state: dict, title: str, target_debuff: str = ""):
+    """Thêm Micro-Quest gắn với món ăn/thói quen vừa nạp (tránh trùng tiêu đề, giữ tối đa 4 quest)."""
+    clean_title = (title or "").strip()
+    if not clean_title:
+        return
+    norm_new = normalize_vi(clean_title)
+    for q in state["active_quests"]:
+        if normalize_vi(q["title"]) == norm_new or (target_debuff and normalize_vi(q.get("target_debuff", "")) == normalize_vi(target_debuff)):
+            q["title"] = clean_title
+            q["progress"] = 0
+            return
+    meta = _infer_quest_meta(clean_title)
+    qid = "MQ-%02d" % state.get("quest_seq", len(state["active_quests"]) + 1)
+    state["quest_seq"] = state.get("quest_seq", 1) + 1
+    state["active_quests"].insert(0, {
+        "id": qid,
+        "title": clean_title,
+        "icon": meta["icon"],
+        "action_verb": meta["action_verb"],
+        "steps_needed": meta["steps_needed"],
+        "progress": 0,
+        "target_debuff": target_debuff,
+        "hp_reward": meta["hp_reward"],
+        "sanity_reward": meta["sanity_reward"],
+    })
+    state["active_quests"] = state["active_quests"][:4]
+
+
+@tool
+def get_combat_log(user_id: str = "demo_sv_01", inline_log: str = "") -> dict:
+    """Tên: get_combat_log. Input: user_id (str) và inline_log tùy chọn trích từ '[Log: ...]' (str).
+    Output: {"has_log": bool, "entries": list, "active_buffs": list, "active_debuffs": list, "active_quests": list, "daily_totals": dict, "hp": int, "sanity": int}.
+    Tác động ra ngoài: KHÔNG (chỉ đọc data/sample_combat_logs.json hoặc trạng thái phiên trong bộ nhớ)."""
+    if inline_log is not None and inline_log != "":
+        norm_inline = normalize_vi(inline_log)
+        if norm_inline in ("rong", "trong", "khong co", "none", "empty"):
+            return {
+                "has_log": False, "entries": [], "active_buffs": [], "active_debuffs": [],
+                "active_quests": [], "daily_totals": {"kcal": 0, "sugar_g": 0, "caffeine_mg": 0},
+                "quests_completed": 0, "hp": 100, "sanity": 100,
+            }
+        parts = [p.strip() for p in re.split(r"[;\n]+", inline_log) if p.strip()]
+        entries = [{"id": "CL-%02d" % (i + 1), "time": "24h qua", "type": "log", "summary": p} for i, p in enumerate(parts)]
+        return {
+            "has_log": bool(entries), "entries": entries, "active_buffs": [], "active_debuffs": [],
+            "active_quests": [], "daily_totals": {"kcal": 0, "sugar_g": 0, "caffeine_mg": 0},
+            "quests_completed": 0, "hp": 70, "sanity": 65,
+        }
+
+    state = _ensure_session_state(user_id)
     return {
         "has_log": bool(state.get("entries")),
         "entries": list(state.get("entries", [])),
+        "active_buffs": list(state.get("active_buffs", [])),
         "active_debuffs": list(state.get("active_debuffs", [])),
+        "active_quests": list(state.get("active_quests", [])),
+        "daily_totals": {
+            "kcal": int(state.get("daily_kcal", 0)),
+            "sugar_g": int(state.get("daily_sugar_g", 0)),
+            "caffeine_mg": int(state.get("daily_caffeine_mg", 0)),
+        },
+        "quests_completed": int(state.get("quests_completed", 0)),
         "hp": state.get("hp", 100),
         "sanity": state.get("sanity", 100),
     }
@@ -386,7 +562,7 @@ def get_combat_log(user_id: str = "demo_sv_01", inline_log: str = "") -> dict:
 def update_combat_log(user_id: str, entry: dict, draft_only: bool = False) -> dict:
     """Tên: update_combat_log. Input: user_id (str), entry (dict), draft_only (bool).
     Output: {"status": str, "draft_only": bool, "entry_id": str, "hp": int, "sanity": int}.
-    Tác động ra ngoài: CÓ (cập nhật trạng thái phiên nội bộ cho món đã xác thực từ Registry;
+    Tác động ra ngoài: CÓ (cập nhật trạng thái phiên nội bộ cho món đã xác thực từ Registry: cộng dồn kcal/đường/caffeine ngày, tách riêng Buff & Debuff, sinh Micro-Quest tương ứng;
     với AI Fallback bắt buộc draft_only=True — CHỈ tạo bản nháp chờ người dùng duyệt, không ghi đè Registry)."""
     if draft_only:
         return {
@@ -397,24 +573,62 @@ def update_combat_log(user_id: str, entry: dict, draft_only: bool = False) -> di
             "sanity": None,
         }
 
-    state = get_combat_log(user_id)
-    cur = _SESSION_STATES[user_id]
+    cur = _ensure_session_state(user_id)
     new_id = "CL-%02d" % (len(cur["entries"]) + 1)
     cur["entries"].append({
         "id": new_id,
         "time": "vừa ghi nhận",
-        "type": "food",
+        "type": entry.get("type", "food"),
         "summary": entry.get("summary", ""),
     })
     cur["hp"] = max(0, min(100, cur.get("hp", 70) + int(entry.get("hp_delta", 0))))
     cur["sanity"] = max(0, min(100, cur.get("sanity", 65) + int(entry.get("sanity_delta", 0))))
-    if entry.get("debuff"):
-        cur["active_debuffs"].append({
-            "code": "DB-" + new_id,
+    cur["daily_kcal"] = max(0, int(cur.get("daily_kcal", 0)) + int(entry.get("kcal", 0)))
+    cur["daily_sugar_g"] = max(0, int(cur.get("daily_sugar_g", 0)) + int(entry.get("sugar_g", 0)))
+    cur["daily_caffeine_mg"] = max(0, int(cur.get("daily_caffeine_mg", 0)) + int(entry.get("caffeine_mg", 0)))
+
+    # Hỗ trợ nhiều hiệu ứng (multi-item meal + modifiers) và phân tách đúng Buff vs Debuff
+    effects = entry.get("effects") or []
+    if not effects and entry.get("debuff"):
+        effects = [{
             "name": entry["debuff"],
             "detail": entry.get("summary", ""),
             "ttl_hours": entry.get("debuff_ttl_hours", 3),
-        })
+            "micro_quest": entry.get("micro_quest", ""),
+        }]
+
+    for idx, eff in enumerate(effects):
+        eff_name = (eff.get("name") or "").strip()
+        if not eff_name:
+            continue
+        code = ("BF-" if _is_buff_text(eff_name) else "DB-") + new_id + ("-%d" % idx if idx else "")
+        if _is_buff_text(eff_name):
+            _upsert_effect(cur["active_buffs"], code, eff_name, eff.get("detail") or entry.get("summary", ""), eff.get("ttl_hours", 3))
+        else:
+            _upsert_effect(cur["active_debuffs"], code, eff_name, eff.get("detail") or entry.get("summary", ""), eff.get("ttl_hours", 3))
+            if eff.get("micro_quest"):
+                _add_quest(cur, eff["micro_quest"], target_debuff=eff_name)
+
+    # Luật cộng dồn ngưỡng sinh lý trong ngày (Caffeine >= 250mg, Đường >= 50g)
+    if cur["daily_caffeine_mg"] >= 250:
+        _upsert_effect(
+            cur["active_debuffs"],
+            "DB-CAFF-DAY",
+            "Quá Tải Caffeine Trong Ngày",
+            "Tổng nạp hôm nay ~%dmg / 400mg khuyến nghị (dễ hồi hộp/mất ngủ)" % cur["daily_caffeine_mg"],
+            6,
+        )
+        _add_quest(cur, "Uống 400ml nước lọc & dừng nạp thêm caffeine trong 6 tiếng tới", target_debuff="Quá Tải Caffeine Trong Ngày")
+    if cur["daily_sugar_g"] >= 50:
+        _upsert_effect(
+            cur["active_debuffs"],
+            "DB-SUGAR-DAY",
+            "Vượt Ngưỡng Đường WHO (>50g/ngày)",
+            "Tổng đường tự do hôm nay ~%dg (dễ buồn ngủ & mệt sau ăn)" % cur["daily_sugar_g"],
+            4,
+        )
+        _add_quest(cur, "Đi bộ nhẹ 10 phút & uống 400ml nước lọc để hạ đường huyết êm", target_debuff="Vượt Ngưỡng Đường WHO (>50g/ngày)")
+
     return {
         "status": "updated",
         "draft_only": False,
@@ -449,3 +663,317 @@ def generate_boss_alert_summary(symptoms: str, matched_flags: list, category: st
         "Vui lòng gọi 115 hoặc nhờ người thân đưa đến phòng cấp cứu gần nhất ngay lập tức."
     ) % (category or "Cấp cứu y khoa", flags_str, action or "Gọi cấp cứu 115 ngay lập tức.", first_aid_block, symptoms.strip(), log_lines)
     return {"alert_level": "EMERGENCY", "summary_text": summary}
+
+
+# ================================================================
+# Helper phục vụ Web Game 2D (KHÔNG gắn @tool — giữ nguyên hợp đồng eval/simulate)
+# ================================================================
+
+def compute_capy_mood(state: dict) -> dict:
+    """Suy ra trạng thái biểu cảm 2D (6 mood) cho Bé Capy từ HP, Sanity và active_debuffs."""
+    hp = int((state or {}).get("hp", 70))
+    debuffs = (state or {}).get("active_debuffs") or []
+    entries = (state or {}).get("entries") or []
+    debuff_text = normalize_vi(" ".join(
+        (d.get("name", "") + " " + d.get("detail", "")) for d in debuffs
+    ))
+    last_entry = entries[-1] if entries else {}
+    last_summary = normalize_vi(last_entry.get("summary", ""))
+    just_happened = (last_entry.get("time") in ("vừa xong", "vừa ghi nhận")) or (len(entries) > 3 and last_entry.get("time") in ("07:00", "06:30"))
+    is_night = any(
+        k in normalize_vi(" ".join(e.get("summary", "") for e in entries))
+        for k in ("ngu 4", "ngu 3", "ngu 5", "thuc khuya", "02:30", "23h", "an dem")
+    )
+
+    # Ưu tiên phản ánh hành động / món ăn VỪA diễn ra nhất để bé Capy biểu cảm tức thì
+    if just_happened and any(k in last_summary for k in ("400ml nuoc", "micro-quest", "ngu du 8", "uong nuoc loc", "nghi mat")):
+        mood = "healed"
+        label = "Đang Hồi Phục (Chill đội quýt)"
+    elif just_happened and any(k in last_summary for k in ("mi cay", "cay cap", "sot cay", "ot hiem")):
+        mood = "spicy"
+        label = "Bốc Khói Mì Cay"
+    elif just_happened and any(k in last_summary for k in ("tra sua", "tran chau", "che ", "banh ngot", "bom duong", "full topping")):
+        mood = "sugar"
+        label = "Ôm Trà Sữa (Đường Huyết Tăng)"
+    elif just_happened and any(k in last_summary for k in ("ca phe", "bac xiu", "bo huc", "tang luc", "espresso", "caffeine")):
+        mood = "caffeine"
+        label = "Run Tia Sét Caffeine"
+    elif any(k in debuff_text for k in ("mi cay", "niem mac", "cay", "nong rat")):
+        mood = "spicy"
+        label = "Bốc Khói Mì Cay"
+    elif any(k in debuff_text for k in ("caffeine", "adrenaline", "ca phe", "tang luc")):
+        mood = "caffeine"
+        label = "Run Tia Sét Caffeine"
+    elif any(k in debuff_text for k in ("duong huyet", "tra sua", "bom duong", "vuot nguong duong")):
+        mood = "sugar"
+        label = "Ôm Trà Sữa (Đường Huyết Tăng)"
+    elif any(k in debuff_text for k in ("gau truc", "ngu 4", "thieu ngu")) or hp < 55:
+        mood = "sleepy"
+        label = "Mắt Gấu Trúc Deadline"
+    else:
+        mood = "chill"
+        label = "Chill Đội Quýt"
+
+    return {"mood": mood, "mood_label": label, "is_night": is_night}
+
+
+def search_food_suggestions(query: str = "", limit: int = 12, category: str = "") -> dict:
+    """Tìm gợi ý autocomplete & thực đơn tranh ảnh từ kho 2 tầng 670 mục + trả danh sách 18 modifiers."""
+    reg = _load_json("food_registry.json")
+    norm = normalize_vi(query)
+    cat_norm = normalize_vi(category)
+    items_out = []
+    cat_counts = {}
+
+    for it in reg.get("base_items", []):
+        c_name = it.get("category", "Khác")
+        cat_counts[c_name] = cat_counts.get(c_name, 0) + 1
+        if cat_norm and cat_norm not in ("tat ca", "all") and normalize_vi(c_name) != cat_norm:
+            continue
+        hay = normalize_vi(it["name"] + " " + it.get("region", "") + " " + c_name + " " + " ".join(it.get("aliases", [])))
+        if not norm or norm in hay:
+            score = 0 if (norm and (norm == normalize_vi(it["name"]) or norm in it.get("aliases", []))) else 1
+            items_out.append((score, {
+                "id": it["id"],
+                "name": it["name"],
+                "region": it.get("region", "VN"),
+                "category": c_name,
+                "image": it.get("image", ""),
+                "kcal": it["kcal"],
+                "sugar_g": it.get("sugar_g", 0),
+                "caffeine_mg": it.get("caffeine_mg", 0),
+                "serving_unit": it.get("serving_unit", "1 phần"),
+                "quick_query": "ăn " + it["name"] if c_name != "Đồ uống" else "uống " + it["name"],
+                "tier": "Tier 1",
+            }))
+
+    nin_path = os.path.join(DATA_DIR, "vietnam_ingredients_nin.json")
+    if norm and not cat_norm and len(items_out) < limit and os.path.exists(nin_path):
+        nin = _load_json("vietnam_ingredients_nin.json")
+        for it in nin.get("items", []):
+            hay = normalize_vi(it["name"] + " " + it.get("category", ""))
+            if norm in hay:
+                items_out.append((2, {
+                    "id": it["id"],
+                    "name": it["name"],
+                    "region": "Viện Dinh dưỡng (100g)",
+                    "category": it.get("category", ""),
+                    "image": it.get("image", ""),
+                    "kcal": it["kcal"],
+                    "sugar_g": 0,
+                    "caffeine_mg": 0,
+                    "serving_unit": "100g",
+                    "quick_query": "ăn 100g " + it["name"],
+                    "tier": "Tier 2",
+                }))
+                if len(items_out) >= limit * 2:
+                    break
+
+    if norm:
+        items_out.sort(key=lambda x: (x[0], x[1]["name"]))
+    return {
+        "total_registry": len(reg.get("base_items", [])),
+        "total_nin": 527,
+        "categories": [{"name": k, "count": v} for k, v in cat_counts.items()],
+        "suggestions": [x[1] for x in items_out[:limit]],
+        "modifiers": [
+            {"id": m["id"], "name": m["name"], "chip": m["aliases"][0], "kcal_delta": m["kcal_delta"]}
+            for m in reg.get("modifiers", [])
+        ],
+    }
+
+
+def parse_ai_food_estimate(food_name: str, ai_text: str) -> dict:
+    """Trích xuất kcal, đường, caffeine, Debuff và Micro-Quest từ câu trả lời AI Fallback để duyệt lưu chính xác."""
+    txt = ai_text or ""
+    norm = normalize_vi(txt)
+    kcal_m = re.search(r"(\d{2,4})\s*kcal", norm)
+    sugar_m = re.search(r"duong[^\d]{0,12}(\d{1,3})\s*g", norm)
+    caff_m = re.search(r"caffeine[^\d]{0,12}(\d{1,3})\s*mg", norm)
+
+    kcal = int(kcal_m.group(1)) if kcal_m else 320
+    sugar_g = int(sugar_m.group(1)) if sugar_m else 22
+    caffeine_mg = int(caff_m.group(1)) if caff_m else (50 if ("tra" in normalize_vi(food_name) or "ca phe" in normalize_vi(food_name)) else 0)
+
+    debuff = ""
+    quest = ""
+    for line in txt.splitlines():
+        ln = normalize_vi(line)
+        if not debuff and any(k in ln for k in ("debuff", "buff", "hieu ung")):
+            debuff = line.split(":", 1)[-1].strip(" -*•")[:90]
+        if not quest and "micro-quest" in ln:
+            quest = line.split(":", 1)[-1].strip(" -*•")[:140]
+
+    hp_delta = -8 if (kcal >= 420 or sugar_g >= 30) else (-4 if kcal >= 250 else 6)
+    sanity_delta = 14
+    return {
+        "kcal": min(1500, max(0, kcal)),
+        "sugar_g": min(150, max(0, sugar_g)),
+        "caffeine_mg": min(400, max(0, caffeine_mg)),
+        "hp_delta": hp_delta,
+        "sanity_delta": sanity_delta,
+        "debuff": debuff or ("Món Lạ AI Ước Lượng (%s)" % food_name[:30]),
+        "micro_quest": quest or "Uống 350ml nước lọc và theo dõi phản ứng bụng sau khi thử món lạ.",
+    }
+
+
+def approve_draft_food(user_id: str, food_name: str, ai_output: str = "") -> dict:
+    """Chỗ người duyệt: phân tích số liệu bản nháp AI Fallback và lưu vào Combat Log CHỈ khi người dùng bấm Duyệt."""
+    est = parse_ai_food_estimate(food_name, ai_output)
+    clean_name = (food_name or "Món lạ AI ước lượng").strip()
+    update_combat_log(
+        user_id=user_id,
+        entry={
+            "type": "food_ai_approved",
+            "summary": "[AI Ước lượng — Đã duyệt] %s (~%d kcal, %dg đường, %dmg caffeine)" % (
+                clean_name, est["kcal"], est["sugar_g"], est["caffeine_mg"]
+            ),
+            "kcal": est["kcal"],
+            "sugar_g": est["sugar_g"],
+            "caffeine_mg": est["caffeine_mg"],
+            "hp_delta": est["hp_delta"],
+            "sanity_delta": est["sanity_delta"],
+            "effects": [{
+                "name": est["debuff"],
+                "detail": "Bản nháp AI đã được người dùng xác nhận lưu (~%d kcal)" % est["kcal"],
+                "ttl_hours": 3,
+                "micro_quest": est["micro_quest"],
+            }],
+        },
+        draft_only=False,
+    )
+    return {"estimate": est, "state": get_combat_log(user_id)}
+
+
+def advance_micro_quest(user_id: str = "demo_sv_01", quest_id: str = "") -> dict:
+    """Tăng tiến độ 1 nhịp cho Micro-Quest cụ thể; khi đủ nhịp sẽ hoàn thành, cộng HP/Sanity, gỡ ĐÚNG Debuff xấu (không bao giờ xóa Buff tốt!)."""
+    cur = _ensure_session_state(user_id)
+    quests = cur.get("active_quests") or []
+    target = None
+    if quest_id:
+        target = next((q for q in quests if q["id"] == quest_id), None)
+    if target is None and quests:
+        target = quests[0]
+
+    if target is None:
+        # Không còn quest nợ Debuff -> cho phép uống nước duy trì (+5 HP, Buff giải độc)
+        cur["hp"] = min(100, cur.get("hp", 70) + 5)
+        cur["sanity"] = min(100, cur.get("sanity", 65) + 3)
+        _upsert_effect(cur["active_buffs"], "BF-HYDRATE", "Buff [Giải Độc & Bù Nước]", "Uống nước lọc đều đặn (+10% tỉnh táo)", 3)
+        new_id = "CL-%02d" % (len(cur["entries"]) + 1)
+        cur["entries"].append({
+            "id": new_id, "time": "vừa xong", "type": "micro_quest",
+            "summary": "Uống 400ml nước lọc duy trì (+5 HP, +3 Sanity, Buff Giải Độc)",
+        })
+        return {"completed": True, "removed_debuff": None, "delta": {"hp": 5, "sanity": 3},
+                "message": "Đã uống 400ml nước lọc duy trì! +5 HP, +3 Sanity · Buff [Giải Độc & Bù Nước]!",
+                "state": get_combat_log(user_id)}
+
+    target["progress"] = int(target.get("progress", 0)) + 1
+    if target["progress"] < int(target.get("steps_needed", 2)):
+        return {
+            "completed": False,
+            "quest": target,
+            "removed_debuff": None,
+            "delta": {"hp": 0, "sanity": 0},
+            "message": "Tiến độ Micro-Quest: %d/%d!" % (target["progress"], target["steps_needed"]),
+            "state": get_combat_log(user_id),
+        }
+
+    # Hoàn thành Micro-Quest!
+    cur["active_quests"] = [q for q in quests if q["id"] != target["id"]]
+    hp_r = int(target.get("hp_reward", 12))
+    san_r = int(target.get("sanity_reward", 6))
+    cur["hp"] = min(100, cur.get("hp", 70) + hp_r)
+    cur["sanity"] = min(100, cur.get("sanity", 65) + san_r)
+    cur["quests_completed"] = int(cur.get("quests_completed", 0)) + 1
+
+    # Gỡ ĐÚNG Debuff xấu liên kết (hoặc Debuff xấu mới nhất) — TUYỆT ĐỐI KHÔNG gỡ Buff tốt
+    removed = None
+    t_db = normalize_vi(target.get("target_debuff", ""))
+    if cur["active_debuffs"]:
+        match_idx = None
+        if t_db:
+            for idx, d in enumerate(cur["active_debuffs"]):
+                d_norm = normalize_vi(d.get("name", ""))
+                if t_db in d_norm or d_norm in t_db:
+                    match_idx = idx
+                    break
+        removed = cur["active_debuffs"].pop(match_idx if match_idx is not None else -1)
+
+    _upsert_effect(cur["active_buffs"], "BF-QUEST", "Buff [Hoàn Thành Micro-Quest]", target["title"], 3)
+    new_id = "CL-%02d" % (len(cur["entries"]) + 1)
+    cur["entries"].append({
+        "id": new_id,
+        "time": "vừa xong",
+        "type": "micro_quest",
+        "summary": "Hoàn thành Micro-Quest: %s (+%d HP, +%d Sanity%s)" % (
+            target["title"], hp_r, san_r,
+            (", đã gỡ Debuff [%s]" % removed["name"]) if removed else "",
+        ),
+    })
+    return {
+        "completed": True,
+        "removed_debuff": removed["name"] if removed else None,
+        "delta": {"hp": hp_r, "sanity": san_r},
+        "message": "Hoàn thành Micro-Quest! +%d HP, +%d Sanity%s" % (
+            hp_r, san_r, (" · Đã gỡ Debuff [%s]!" % removed["name"]) if removed else "!"
+        ),
+        "state": get_combat_log(user_id),
+    }
+
+
+def complete_micro_quest(user_id: str = "demo_sv_01", quest_label: str = "Uống 400ml nước lọc giải độc") -> dict:
+    """Hoàn thành nhanh 1 Micro-Quest (tương thích ngược API cũ)."""
+    cur = _ensure_session_state(user_id)
+    if cur.get("active_quests"):
+        q = cur["active_quests"][0]
+        q["progress"] = max(0, int(q.get("steps_needed", 2)) - 1)
+        return advance_micro_quest(user_id, q["id"])
+    return advance_micro_quest(user_id, "")
+
+
+def log_quick_habit(user_id: str = "demo_sv_01", habit: str = "sleep_4h") -> dict:
+    """Ghi nhanh thói quen sinh hoạt (ngủ ít / ngủ đủ / nghỉ mắt / xóa log) kèm Buff/Debuff và Micro-Quest chuẩn."""
+    cur = _ensure_session_state(user_id)
+    new_id = "CL-%02d" % (len(cur["entries"]) + 1)
+    if habit == "sleep_4h":
+        cur["hp"] = max(0, cur.get("hp", 70) - 15)
+        cur["sanity"] = max(0, cur.get("sanity", 65) - 10)
+        cur["entries"].append({"id": new_id, "time": "06:30", "type": "sleep", "summary": "Ngủ 4 tiếng (thức khuya chạy deadline đến 02:30)"})
+        _upsert_effect(cur["active_debuffs"], "DB-" + new_id, "Mắt Gấu Trúc", "Ngủ dưới 5 tiếng (-15% tập trung, +20% dễ cáu)", 10)
+        _add_quest(cur, "Nghỉ mắt 5 phút & chợp mắt 15 phút trưa nay để gỡ Mắt Gấu Trúc", target_debuff="Mắt Gấu Trúc")
+        delta = {"hp": -15, "sanity": -10}
+    elif habit == "sleep_8h":
+        cur["hp"] = min(100, cur.get("hp", 70) + 20)
+        cur["sanity"] = min(100, cur.get("sanity", 65) + 15)
+        cur["active_debuffs"] = [d for d in cur["active_debuffs"] if "gau truc" not in normalize_vi(d.get("name", ""))]
+        cur["active_quests"] = [q for q in cur["active_quests"] if "gau truc" not in normalize_vi(q.get("target_debuff", ""))]
+        _upsert_effect(cur["active_buffs"], "BF-SLEEP8", "Buff [Ngủ Đủ 8 Tiếng]", "Phục hồi thể lực & tinh thần tối đa", 12)
+        cur["entries"].append({"id": new_id, "time": "07:00", "type": "sleep", "summary": "Ngủ đủ 8 tiếng chuẩn chỉnh (gỡ Debuff Mắt Gấu Trúc)"})
+        delta = {"hp": 20, "sanity": 15}
+    elif habit == "clear_log":
+        cur["hp"] = 100
+        cur["sanity"] = 100
+        cur["daily_kcal"] = 0
+        cur["daily_sugar_g"] = 0
+        cur["daily_caffeine_mg"] = 0
+        cur["active_buffs"] = []
+        cur["active_debuffs"] = []
+        cur["active_quests"] = []
+        cur["entries"] = []
+        delta = {"hp": 0, "sanity": 0}
+    else:
+        cur["hp"] = min(100, cur.get("hp", 70) + 8)
+        cur["sanity"] = min(100, cur.get("sanity", 65) + 8)
+        _upsert_effect(cur["active_buffs"], "BF-REST", "Buff [Thư Giãn Mắt & Hít Thở]", "Giảm mỏi mắt sau màn hình", 3)
+        cur["entries"].append({"id": new_id, "time": "vừa xong", "type": "habit", "summary": "Nghỉ mắt & đi lại 5 phút (uống nước lọc)"})
+        delta = {"hp": 8, "sanity": 8}
+    return {"delta": delta, "state": get_combat_log(user_id)}
+
+
+def reset_demo_state(user_id: str = "demo_sv_01") -> dict:
+    """Đặt lại trạng thái nhân vật về hồ sơ mẫu ban đầu (phục vụ Demo 2 phút)."""
+    if user_id in _SESSION_STATES:
+        del _SESSION_STATES[user_id]
+    return get_combat_log(user_id)

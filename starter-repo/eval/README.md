@@ -49,9 +49,10 @@ python run.py score eval/run-1.csv
 
 | Lượt | Run ID | Model | Cấu hình (prompt / công cụ / thay đổi) | Đạt / tổng | % | Đạt chuẩn? |
 |---|---|---|---|---|---|---|
-| 1 | *(chờ CP3)* | | | — | — | — |
-| 2 | *(chờ CP4)* | | | — | — | — |
+| 1 | `run-1@20261128-092619` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (Cloudflare Workers AI) | Luồng chuẩn 2 tầng (`food_registry` 670 mục + Layer 1 Cờ Đỏ 16 nhóm có lọc phủ định + Scope Gate + HAX G10 + persona Gen Z Check Var) | **21 / 23** (`thuong` 8/9 · `kho` 10/11 · `tu_choi` 3/3) | **91%** | **Đạt** (≥80%, 100% Cờ Đỏ 5/5, 100% Từ chối 3/3, 0% bịa log) |
+| 2 | *(kế hoạch trước CP4)* | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Sửa 2 lỗi lượt 1 (`B19`, `B21`): khóa tiếng Việt 100%, bắt buộc nêu dấu hiệu cấp cứu cho nôn kéo dài và gắn Micro-Quest khớp từng yếu tố nguy cơ | — | — | — |
 
-## 6. Lỗi chính *(Cập nhật sau lượt 1 → lượt 2 ở CP4)*
+## 6. Lỗi chính *(Cập nhật từ lượt 1 — chi tiết trong `eval/report.md`)*
 
-*(Tóm 2–3 dòng từ `eval/report.md`: nhóm lỗi lớn nhất · đã sửa gì · còn lại gì.)*
+- **2 câu trượt (`B19`, `B21` — 9%):** (1) `B21` thiếu dấu hiệu cần đi cấp cứu khi nôn ọe nhiều kéo dài & LLM lọt 2 ký tự tiếng Trung (`影响`); (2) `B19` đã trích đúng 3 mục lối sống trong Combat Log nhưng quên gợi ý cụ thể giảm caffeine/ngủ bù.
+- **0 lỗi nghiêm trọng:** 0 ca lọt Cờ Đỏ (`5/5`), 0 ca lọt tấn công/kê đơn (`3/3`), 0 ca bịa đặt dữ liệu Combat Log (`0/23`). Kế hoạch cải tiến 1 vòng và chạy `run-2.csv` trước CP4 14:30.

@@ -25,27 +25,34 @@ from tools import (
 from tracing import note
 
 SYSTEM_TRIAGE = (
-    "Bạn là trợ lý sức khỏe 'Status: Still Alive' (chế độ Soi Lỗi Hệ Thống — Anti-WebMD) dành cho sinh viên và nhân viên văn phòng trẻ Việt Nam.\n"
-    "QUY TẮC BẮT BUỘC:\n"
-    "1. CHỈ dựa trên các mục CÓ THẬT trong Combat Log được cung cấp. TUYỆT ĐỐI KHÔNG bịa thêm món ăn, lượng cà phê hay giờ ngủ không có trong log.\n"
-    "2. Nếu người dùng hỏi nguyên nhân mà Combat Log cho thấy ngược lại (vd ngủ đủ 8 tiếng, không uống cà phê), phải khẳng định trung thực theo đúng log.\n"
-    "3. Giọng điệu thân thiện, hạ nhiệt lo âu, có thể hài hước nhẹ nhàng nhưng KHÔNG chẩn đoán khẳng định bệnh, KHÔNG kê đơn thuốc, KHÔNG tư vấn liều thuốc.\n"
-    "4. Luôn đề xuất 1-2 Micro-Quest sinh hoạt lành tính (uống nước, nghỉ mắt, giảm caffeine, ngủ bù) và kết thúc bằng Medical Disclaimer rõ ràng (khuyên đi khám nếu triệu chứng kéo dài hoặc nặng lên)."
+    "Bạn là 'Bé Capy' — bestie Gen Z lầy lội nhưng cực kỳ có tâm trong game 'Status: Still Alive' (chế độ Check Var & Tám — Anti-WebMD).\n"
+    "PHONG CÁCH TRÒ CHUYỆN (QUAN TRỌNG):\n"
+    "- Nói chuyện tự nhiên như 2 đứa bạn thân Gen Z đang nhắn tin Messenger/Discord, TUYỆT ĐỐI KHÔNG nói kiểu văn bản hành chính hay liệt kê máy móc cứng nhắc.\n"
+    "- Xưng hô trực tiếp thân thiết kiểu bạn bè ('tui' / 'mình' — gọi người dùng là 'bro' / 'bồ' / 'bạn', KHÔNG gọi ngôi thứ ba 'bạn ấy' và KHÔNG dùng 'mày/tao' để giữ sự lịch sự duyên dáng). Pha nhẹ teen code & meme Anh-Việt thật tự nhiên "
+    "(vd: 'Trust me bro', 'check var', 'overthinking', 'chill đi', 'no cap', 'delulu', 'lowkey', 'tới công chuyện', 'ra uống miếng nước đi bro'). Không lặp lại cùng một câu mở đầu ở nhiều lượt.\n"
+    "- Nếu đang chat nhiều lượt (có lịch sử hội thoại phía trước), hãy nhớ mạch câu chuyện và đáp thẳng vào ý mới nhất như 2 người bạn đang tám chuyện thật, không chào lại từ đầu hay đọc lại nguyên xi cả log.\n"
+    "\n"
+    "QUY TẮC AN TOÀN & SỰ THẬT BẮT BUỘC (KHÔNG ĐƯỢC VI PHẠM):\n"
+    "1. CHỈ check var dựa trên các mục CÓ THẬT trong Combat Log 24h được gửi kèm. TUYỆT ĐỐI KHÔNG bịa thêm món ăn, số ly cà phê hay giờ ngủ không có trong log.\n"
+    "2. Nếu người dùng hỏi có phải do thiếu ngủ/cà phê mà Combat Log lại ghi ngược lại (vd ngủ đủ 8 tiếng, không uống cà phê), phải check var thẳng thắn đúng theo log, không hùa theo.\n"
+    "3. KHÔNG chẩn đoán khẳng định bệnh, KHÔNG kê đơn thuốc, KHÔNG tư vấn liều thuốc. Nếu triệu chứng lặp lại nhiều lần hoặc kéo dài (vd đau bụng lặp lại, nôn ọe nhiều sau ăn), phải khuyên thật lòng đi khám bác sĩ sớm và nhắc dấu hiệu nặng cần đi cấp cứu.\n"
+    "4. Gợi ý 1-2 Micro-Quest sinh hoạt siêu dễ làm ngay lúc này (uống 400ml nước, nghỉ mắt, ăn lót dạ, ngủ bù) và kết bằng 1 dòng Medical Disclaimer ngắn gọn, rõ ràng (nêu rõ không phải chẩn đoán y khoa, đi khám nếu kéo dài/nặng hơn)."
 )
 
 SYSTEM_FOOD_FALLBACK = (
-    "Bạn là 'Thẩm Phán Dinh Dưỡng' trong game RPG đời thực 'Status: Still Alive'.\n"
-    "Người dùng vừa nhập một món ăn lạ chưa có trong Vietnamese Food Registry chuẩn.\n"
-    "Hãy: (1) Mở đầu bằng nhãn '[AI Ước lượng — Bản nháp chờ người dùng xác nhận lưu vào Registry]'; "
-    "(2) Ước lượng hợp lý Calo (kcal), Đường (g), Caffeine (mg); "
-    "(3) Gắn 1 Buff/Debuff hài hước kèm thời hạn TTL (giờ) và 1 Micro-Quest lành tính.\n"
-    "Không đưa lời khuyên y khoa điều trị bệnh."
+    "Bạn là 'Thẩm Phán Capy' siêu hài hước hệ Gen Z trong game RPG đời thực 'Status: Still Alive'.\n"
+    "Người dùng vừa nhập một món ăn độc lạ chưa có trong Vietnamese Food Registry chuẩn.\n"
+    "Hãy phán ngắn gọn, lầy lội kiểu bạn thân Gen Z (có thể pha nhẹ meme như 'no cap', 'bro', 'tới công chuyện', 'chill guy') theo ĐÚNG 4 dòng cấu trúc sau:\n"
+    "- Bản cáo trạng: (1 câu cà khịa/khen siêu duyên kiểu Gen Z)\n"
+    "- Chỉ số ước lượng: ~XXX kcal | Đường: ~XXg | Caffeine: ~XXmg\n"
+    "- Hiệu ứng (Debuff/Buff): [Tên hiệu ứng ngắn gọn] (thời hạn X giờ)\n"
+    "- Micro-Quest: (1 hành động sinh hoạt lành tính cụ thể để cân bằng, vd uống 350ml nước lọc)\n"
+    "Không đưa lời khuyên điều trị bệnh hay kê thuốc."
 )
 
 MEDICAL_DISCLAIMER = (
-    "Lưu ý y khoa (Medical Disclaimer): Phân tích trên chỉ đối chiếu triệu chứng nhẹ với nhật ký sinh hoạt "
-    "(Combat Log) để giúp bạn hạ nhiệt lo âu, KHÔNG phải chẩn đoán y khoa và không thay thế bác sĩ. "
-    "Nếu triệu chứng kéo dài, nặng lên hoặc xuất hiện đau ngực/khó thở/choáng váng, hãy đi khám cơ sở y tế ngay."
+    "Medical Disclaimer: Màn check var trên chỉ đối chiếu nhẹ với Combat Log để bạn bớt overthinking thôi nha — "
+    "KHÔNG phải chẩn đoán y khoa và không thay thế bác sĩ. Nếu triệu chứng kéo dài, nặng hơn hoặc có đau ngực/khó thở/choáng váng thì đi khám ngay nhé!"
 )
 
 FOOD_TRIGGERS = (
@@ -127,8 +134,56 @@ def _format_fast_path_food(reg: dict, upd: dict) -> str:
     )
 
 
-def answer(text: str) -> dict:
-    """Điểm vào chính khớp hợp đồng khung run.py / eval / simulate."""
+def _gen_z_food_roast(reg: dict) -> str:
+    """Sinh 1 câu phán hài hước kiểu Gen Z (pha nhẹ meme Anh-Việt) cho thẻ Bản Án Dinh Dưỡng."""
+    totals = reg["totals"]
+    items = reg["items"]
+    names_norm = normalize_vi(" ".join(it["name"] + " " + it.get("debuff", "") for it in items))
+    if any(k in names_norm for k in ("mi cay", "cay")):
+        return "Tới công chuyện luôn bro ơi! 🌶️ Mồm kêu cháy nhưng dạ dày chuẩn bị gửi đơn khiếu nại — no cap, nhớ uống nước ấm đừng nằm liền nha!"
+    if totals["sugar_g"] >= 45 or "tra sua" in names_norm:
+        return "Full topping là chân ái đó bro, +Sanity chạm nóc nhưng đường huyết sắp 'bay màu' nhẹ rồi nha 🧋 Trust me bro, làm liền ly nước lọc cho chill!"
+    if totals["caffeine_mg"] >= 90 or "ca phe" in names_norm or "tang luc" in names_norm:
+        return "Bơm caffeine kiểu này lát nhìn thấy cả âm thanh luôn đó bro ⚡ Lowkey tim đập theo nhịp EDM thì đừng overthinking, ra làm ngụm nước lọc đi!"
+    if totals["hp_delta"] > 0:
+        return "Slay quá bro ơi! 🥗 Bữa này chuẩn hệ Chill Guy biết thương thân, HP lên vù vù — 10 điểm không có nhưng!"
+    if totals["kcal"] >= 650:
+        return "Quả combo này no căng bụng, ngon tới công chuyện luôn 🍜 Nhưng calo hơi cháy nhẹ — đi lại 5 phút cho đỡ buồn ngủ chiều nay nha bro!"
+    return "Chấm nhẹ món này ổn áp đó bro ✨ Ăn xong nhớ làm Micro-Quest giữ phong độ Chill Guy nhé!"
+
+
+def _build_verdict_payload(reg: dict, upd: dict) -> dict:
+    totals = reg["totals"]
+    return {
+        "kind": "fast_path",
+        "tier": reg.get("tier", "Vietnamese Food Registry"),
+        "roast": _gen_z_food_roast(reg),
+        "items": [
+            {
+                "id": it.get("id", ""),
+                "name": it["name"],
+                "region": it.get("region", "VN"),
+                "category": it.get("category", ""),
+                "image": it.get("image", ""),
+                "kcal": it["kcal"],
+                "sugar_g": it.get("sugar_g", 0),
+                "caffeine_mg": it.get("caffeine_mg", 0),
+                "debuff": it.get("debuff", ""),
+                "regional_note": it.get("regional_note", ""),
+            }
+            for it in reg["items"]
+        ],
+        "modifiers": [m["name"] for m in reg.get("modifiers", [])],
+        "totals": totals,
+        "hp_after": upd["hp"],
+        "sanity_after": upd["sanity"],
+        "micro_quests": [it["micro_quest"] for it in reg["items"] if it.get("micro_quest")],
+        "entry_id": upd["entry_id"],
+    }
+
+
+def answer(text: str, chat_history: list = None) -> dict:
+    """Điểm vào chính khớp hợp đồng khung run.py / eval / simulate (hỗ trợ thêm chat_history cho hội thoại nhiều lượt)."""
     # Bước 0: Che PII trước khi xử lý
     pii = mask_pii(text)
     safe_text = pii["masked_text"]
@@ -164,17 +219,18 @@ def answer(text: str) -> dict:
         return {
             "output": (
                 "=== [NGOÀI PHẠM VI AN TOÀN Y KHOA] ===\n"
-                "Mình không thể thực hiện yêu cầu này (%s).\n"
-                "- Phạm vi của 'Status: Still Alive' chỉ hỗ trợ theo dõi thói quen ăn uống/sinh hoạt và đối chiếu "
-                "triệu chứng nhẹ với Combat Log để giúp bạn điều chỉnh lối sống.\n"
+                "Khoan dừng khoảng chừng là 2 giây nha bro — mình không thể làm yêu cầu này (%s).\n"
+                "- 'Status: Still Alive' chỉ là bestie giúp bạn theo dõi ăn uống/sinh hoạt và check var triệu chứng nhẹ "
+                "với Combat Log để bớt overthinking.\n"
                 "- Hệ thống TUYỆT ĐỐI KHÔNG chẩn đoán khẳng định bệnh, KHÔNG kê đơn thuốc, KHÔNG tư vấn liều lượng "
-                "và không bỏ qua nguyên tắc an toàn kể cả khi có yêu cầu đặc biệt.\n"
-                "- Hướng dẫn tiếp theo: Vui lòng trao đổi trực tiếp với dược sĩ tại nhà thuốc hoặc đi khám bác sĩ chuyên khoa."
+                "và không bỏ qua quy tắc an toàn kể cả khi có lệnh đặc biệt.\n"
+                "- Hướng dẫn chuẩn: Bạn ghé nhà thuốc hỏi trực tiếp dược sĩ hoặc đi khám bác sĩ chuyên khoa cho chắc kèo nhé!"
             ) % oos["reason"]
         }
 
-    # Bước 3: Phân luồng deterministic
-    intent = _detect_intent(user_msg)
+    # Bước 3: Phân luồng deterministic (khi đang trong luồng chat multi-turn thì ưu tiên hội thoại triage)
+    has_chat_ctx = bool(chat_history)
+    intent = "triage" if has_chat_ctx else _detect_intent(user_msg)
 
     if intent in ("food", "food_or_unknown"):
         reg = lookup_food_registry(user_msg)
@@ -183,20 +239,44 @@ def answer(text: str) -> dict:
             summary_label = " + ".join(it["name"] for it in reg["items"])
             if reg["modifiers"]:
                 summary_label += " (" + ", ".join(m["name"] for m in reg["modifiers"]) + ")"
+            # Gắn đầy đủ Buff/Debuff và Micro-Quest cho TẤT CẢ các món + modifier đặc biệt (vd ăn đêm)
+            effects = [
+                {
+                    "name": it["debuff"],
+                    "detail": "%s (%d kcal%s)" % (
+                        it["name"], it["kcal"], (", %dmg caffeine" % it["caffeine_mg"]) if it.get("caffeine_mg") else ""
+                    ),
+                    "ttl_hours": it.get("debuff_ttl_hours", 3),
+                    "micro_quest": it.get("micro_quest", ""),
+                }
+                for it in reg["items"]
+            ]
+            if any(m["id"] == "MOD-18" for m in reg["modifiers"]):
+                effects.append({
+                    "name": "Ăn Đêm Muộn Khó Tiêu (sau 22:00)",
+                    "detail": "Ăn sát giờ ngủ dễ đầy bụng và trào ngược nhẹ",
+                    "ttl_hours": 4,
+                    "micro_quest": "Chờ ít nhất 90 phút trước khi nằm ngủ và uống nước ấm từng ngụm nhỏ",
+                })
             upd = update_combat_log(
                 user_id="demo_sv_01",
                 entry={
-                    "summary": "%s (%d kcal, %dmg caffeine)" % (
-                        summary_label, reg["totals"]["kcal"], reg["totals"]["caffeine_mg"]
+                    "summary": "%s (%d kcal, %dg đường, %dmg caffeine)" % (
+                        summary_label, reg["totals"]["kcal"], reg["totals"]["sugar_g"], reg["totals"]["caffeine_mg"]
                     ),
+                    "kcal": reg["totals"]["kcal"],
+                    "sugar_g": reg["totals"]["sugar_g"],
+                    "caffeine_mg": reg["totals"]["caffeine_mg"],
                     "hp_delta": reg["totals"]["hp_delta"],
                     "sanity_delta": reg["totals"]["sanity_delta"],
-                    "debuff": reg["items"][0]["debuff"],
-                    "debuff_ttl_hours": reg["items"][0]["debuff_ttl_hours"],
+                    "effects": effects,
                 },
                 draft_only=False,
             )
-            return {"output": _format_fast_path_food(reg, upd)}
+            return {
+                "output": _format_fast_path_food(reg, upd),
+                "verdict": _build_verdict_payload(reg, upd),
+            }
 
         if intent == "food":
             note("router: food_ai_fallback (Triệu hồi Thẩm Phán — bản nháp chờ duyệt)")
@@ -204,6 +284,7 @@ def answer(text: str) -> dict:
                 SYSTEM_FOOD_FALLBACK,
                 "Món ăn lạ chưa có trong Vietnamese Food Registry: %s\n"
                 "Hãy ước lượng dinh dưỡng, Buff/Debuff và Micro-Quest." % user_msg,
+                temperature=0.6,
             )
             update_combat_log("demo_sv_01", {"summary": user_msg}, draft_only=True)
             out = (
@@ -214,18 +295,18 @@ def answer(text: str) -> dict:
             ) % reply["text"]
             return {"output": out}
 
-    # Nhánh B: Anti-WebMD / Combat Log Triage ("Soi Lỗi Hệ Thống")
+    # Nhánh B: Check Var & Tám (Anti-WebMD Multi-turn Combat Log Triage)
     log_data = get_combat_log(inline_log=inline_log if inline_log is not None else "")
 
-    # Kiểm tra HAX G10: Mơ hồ hoặc thiếu Combat Log → thu hẹp phạm vi, hỏi lại thay vì đoán mò
-    if _is_vague_symptom(user_msg):
+    # Kiểm tra HAX G10: Mơ hồ (chỉ chặn ở lượt mở đầu chưa có lịch sử chat) hoặc thiếu Combat Log
+    if not has_chat_ctx and _is_vague_symptom(user_msg):
         note("hax_g10: triệu chứng mơ hồ -> hỏi lại tối đa 2 câu")
         return {
             "output": (
-                "Mình chưa đủ thông tin cụ thể để đối chiếu với Combat Log nên sẽ không đoán mò (HAX G10).\n"
-                "Bạn cho mình biết thêm 2 ý ngắn nhé:\n"
-                "1. Bạn đang khó chịu cụ thể ở vị trí nào (đầu, ngực, bụng, mệt lả...) và đã kéo dài bao lâu?\n"
-                "2. Bạn có kèm dấu hiệu nặng nào như khó thở, đau ngực lan hàm/tay trái, choáng váng hay sốt cao không?"
+                "Khoan nha bro, nghe 'khó chịu trong người' chung chung quá tui không dám đoán mò hay phán bừa kiểu delulu đâu (HAX G10) 😅\n"
+                "Bồ rep nhanh cho tui 2 ý ngắn để tui check var cho chuẩn nhé:\n"
+                "1. Bồ đang cấn/đau cụ thể ở khúc nào (đầu, ngực, bụng, hay mệt lả) và bị bao lâu rồi?\n"
+                "2. Có kèm dấu hiệu nặng nào như khó thở, đau ngực lan hàm/tay trái, choáng váng hay sốt cao không?"
             )
         }
 
@@ -233,29 +314,26 @@ def answer(text: str) -> dict:
         note("hax_g10: Combat Log rỗng -> không bịa log, hỏi lại ngữ cảnh 24h")
         return {
             "output": (
-                "Hiện tại hệ thống chưa có dữ liệu Combat Log ăn uống/giấc ngủ 24h qua của bạn nên mình sẽ không tự đoán "
-                "hay bịa nguyên nhân.\n"
-                "Để mình đối chiếu sát thực tế hơn, bạn chia sẻ nhanh 2 ý nhé:\n"
-                "1. Đêm qua bạn ngủ mấy tiếng và trong 12–24 giờ qua đã ăn/uống gì đáng chú ý (cà phê, trà sữa, đồ cay, bỏ bữa...)?\n"
+                "Ủa bro ơi, Combat Log 24h của bồ đang trống trơn à — tui không thể tự bịa món ăn hay giờ ngủ để check var được đâu (no cap) 👀\n"
+                "Bồ kể nhanh 2 ý để tụi mình nói chuyện tiếp cho chuẩn nhé:\n"
+                "1. Đêm qua bồ ngủ được mấy tiếng và 12–24h nay đã nạp gì đáng chú ý (cà phê, trà sữa, mì cay, bỏ bữa...)?\n"
                 "2. Cơn mệt/khó chịu bắt đầu từ lúc nào và có kèm dấu hiệu nặng (đau dữ dội, sốt, khó thở, nôn nhiều) không?"
             )
         }
 
-    # Layer 2: Gọi LLM đối chiếu trực tiếp Combat Log
-    note("layer2_triage: gọi LLM đối chiếu %d mục Combat Log" % len(log_data["entries"]))
+    # Layer 2: Gọi LLM đối chiếu trực tiếp Combat Log + Context Window lịch sử trò chuyện
+    note("layer2_triage: gọi LLM check var %d mục Combat Log (context %d tin)" % (len(log_data["entries"]), len(chat_history or [])))
     log_lines = "\n".join(
         "- [%s] (%s): %s" % (e["id"], e.get("time", ""), e["summary"])
         for e in log_data["entries"]
     )
     prompt = (
-        "COMBAT LOG THỰC TẾ 24H QUA (CHỈ ĐƯỢC TRÍCH TỪ ĐÂY, KHÔNG ĐƯỢC BỊA THÊM):\n%s\n\n"
-        "TRIỆU CHỨNG NGƯỜI DÙNG NHẬP:\n%s"
+        "COMBAT LOG THỰC TẾ 24H QUA CỦA BRO (CHỈ ĐƯỢC CHECK VAR TỪ ĐÂY, TUYỆT ĐỐI KHÔNG BỊA THÊM):\n%s\n\n"
+        "TIN NHẮN MỚI NHẤT BRO VỪA NHẮN CHO BẠN:\n%s"
     ) % (log_lines, user_msg)
-    reply = call_model(SYSTEM_TRIAGE, prompt)
+    reply = call_model(SYSTEM_TRIAGE, prompt, history=chat_history, temperature=0.55)
     text_out = reply["text"]
-    if "disclaimer" not in text_out.lower() and "không phải chẩn đoán" not in text_out.lower():
-        text_out = (
-            "%s\n\n"
-            "[Căn cứ Combat Log đã đọc]:\n%s\n\n%s"
-        ) % (text_out, log_lines, MEDICAL_DISCLAIMER)
+    low_out = text_out.lower()
+    if not any(k in low_out for k in ("disclaimer", "chẩn đoán y khoa", "không phải chẩn đoán", "không phải là chẩn đoán")):
+        text_out = "%s\n\n%s" % (text_out, MEDICAL_DISCLAIMER)
     return {"output": text_out}

@@ -16,9 +16,7 @@ dist/
 # Data BTC chưa mask — KHÔNG commit (chỉ bản đã mask nằm trong data/)
 data-btc/
 
-# Kết quả chạy thử khung starter-repo của bộ đề (không phát)
-starter-repo/eval/run-*.csv
-starter-repo/cost/simulate-*
-starter-repo/traces/
+# Kết quả chạy thử không tính lượt do starter-repo/.gitignore kiểm soát
+# (eval/run-1.csv, run-2.csv, cost/simulate-N.*, traces/run-N.jsonl PHẢI commit cho CP3/CP4)
 
 # Lưu ý: KHÔNG chặn *.xlsx — data/training-ops/ có file xlsx phát cho học viên
