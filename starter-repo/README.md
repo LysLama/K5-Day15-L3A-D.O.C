@@ -44,7 +44,7 @@ git add -A && git commit -m "Khung repo từ starter-repo" && git push
 
 ## Chạy trong 3 phút
 
-Bộ khung cần **Python 3.10 trở lên** (Python 3.9 có sẵn trên macOS vẫn chạy được, chỉ in một dòng nhắc). **Không cần `pip install`.**
+Bộ khung cần **Python 3.10 trở lên** (Python 3.9 có sẵn trên macOS vẫn chạy được, chỉ in một dòng nhắc). Phần lõi CLI / `eval` / `simulate` chạy thuần thư viện chuẩn Python; tầng Web UI RPG 2D (FastAPI) chỉ cần cài thêm 3 gói nhẹ trong `requirements.txt`.
 
 **Bước 1 — Mở cửa sổ lệnh ngay trong thư mục repo**
 
@@ -54,11 +54,12 @@ Bộ khung cần **Python 3.10 trở lên** (Python 3.9 có sẵn trên macOS v�
 
 Gõ `dir` (Windows) hoặc `ls` (macOS / Linux): thấy `run.py` và `README.md` là đang đứng đúng chỗ.
 
-**Bước 2 — Kiểm Python và chạy thử**
+**Bước 2 — Kiểm Python, cài thư viện và chạy thử**
 
 | Việc | Windows (PowerShell) | macOS / Linux |
 |---|---|---|
 | Kiểm Python | `python --version` (không được thì `py --version`) | `python3 --version` |
+| Cài thư viện Web UI (FastAPI + Uvicorn + Pydantic) | `python -m pip install -r requirements.txt` | `python3 -m pip install -r requirements.txt` |
 | Chạy bản chạy thử (chế độ giả, chưa gọi model) | `python run.py` | `python3 run.py` |
 | Kiểm bộ câu thử | `python run.py check` | `python3 run.py check` |
 | Tạo file `.env` để nối model | `copy .env.example .env` | `cp .env.example .env` |
