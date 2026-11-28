@@ -1035,3 +1035,120 @@ def reset_demo_state(user_id: str = "demo_sv_01") -> dict:
     if user_id in _SESSION_STATES:
         del _SESSION_STATES[user_id]
     return get_combat_log(user_id)
+
+
+def generate_clinical_summary(user_id: str = "demo_sv_01") -> dict:
+    """Tạo phiếu tóm tắt bệnh sử và lối sống 24h phục vụ khám bác sĩ (Clinical Handoff Report)."""
+    import datetime
+    st = _ensure_session_state(user_id)
+    chat = st.get("chat_history", [])
+    now = datetime.datetime.now()
+    now_str = now.strftime("%d/%m/%Y %H:%M")
+    report_id = "DOC-24H-%s" % now.strftime("%y%m%d%H%M%S")
+
+    daily_kcal = st.get("daily_kcal", 0)
+    daily_sugar = st.get("daily_sugar_g", 0)
+    daily_caffeine = st.get("daily_caffeine_mg", 0)
+
+    sugar_status = "CẢNH BÁO: VƯỢT NGƯỠNG (>50g/ngày)" if daily_sugar > 50 else ("GẦN NGƯỠNG AN TOÀN (>40g/ngày)" if daily_sugar >= 40 else "Trong giới hạn khuyến cáo (<50g)")
+    caff_status = "CẢNH BÁO: VƯỢT NGƯỠNG AN TOÀN (>400mg)" if daily_caffeine > 400 else ("MỨC CAO DỄ GÂY HỒI HỘP (>200mg)" if daily_caffeine >= 200 else "Trong giới hạn an toàn (<400mg)")
+
+    user_symptoms = []
+    red_flag_alert = None
+    for turn in reversed(chat):
+        if turn.get("role") == "user":
+            u_text = (turn.get("content") or turn.get("text") or "").strip()
+            if u_text and u_text not in user_symptoms:
+                user_symptoms.append(u_text)
+                rf = check_red_flags(u_text)
+                if rf.get("is_red_flag") and not red_flag_alert:
+                    red_flag_alert = rf
+
+    if not user_symptoms:
+        user_symptoms = ["Chưa ghi nhận triệu chứng bất thường cấp; người dùng kiểm tra thể trạng định kỳ."]
+
+    sleep_entry = next((e.get("summary") or e.get("food") for e in reversed(st.get("entries", [])) if "ngu" in normalize_vi(str(e))), "Ngủ 4 tiếng (Thức khuya cày đồ án)")
+
+    recent_intake = []
+    for e in list(reversed(st.get("entries", [])))[:5]:
+        summary_text = e.get("summary") or e.get("food") or "Ghi nhận ăn uống"
+        time_text = e.get("time") or "vừa xong"
+        recent_intake.append(f"[{time_text}] {summary_text}")
+
+    suggested_questions = [
+        "Thưa bác sĩ, cảm giác hồi hộp / tim đập nhanh của em có liên quan đến lượng caffeine và giấc ngủ thiếu không?",
+        "Em có cần thực hiện đo điện tâm đồ (ECG) hoặc kiểm tra trào ngược dạ dày thực quản không?",
+        "Bác sĩ có khuyến nghị chế độ bù nước và điều chỉnh thời gian nạp caffeine như thế nào cho phù hợp?"
+    ]
+
+    text_lines = [
+        "================================================================================",
+        "🏥 PHIẾU TÓM TẮT LỐI SỐNG & BỆNH SỬ 24H (CLINICAL HANDOFF REPORT)",
+        "Hệ thống: Status: Still Alive (Track B - Y tế · Nhóm D.O.C · Lớp L3A)",
+        f"Mã hồ sơ: {report_id} | Thời điểm xuất: {now_str}",
+        "================================================================================",
+        "",
+        "1. THÔNG TIN BỆNH NHÂN & THỂ TRẠNG:",
+        f"- Mã định danh: {user_id} (Nhóm tuổi: 20–28 tuổi · Sinh viên / Dân văn phòng)",
+        f"- Chỉ số Game OS: HP {st.get('hp', 100)}/100 · Sanity/Stamina {st.get('sanity', 100)}/100",
+        f"- Giấc ngủ ghi nhận: {sleep_entry}",
+        "",
+        "2. BẢNG TỔNG HỢP DINH DƯỠNG & CHẤT KÍCH THÍCH 24H:",
+        f"- Tổng Năng Lượng nạp vào: {daily_kcal} kcal",
+        f"- Tổng Lượng Đường (WHO <50g/ngày): {daily_sugar}g → [{sugar_status}]",
+        f"- Tổng Lượng Caffeine (FDA <400mg/ngày): {daily_caffeine}mg → [{caff_status}]",
+        f"- Debuff / Tình trạng xấu: {', '.join(d.get('name', '') if isinstance(d, dict) else str(d) for d in st.get('active_debuffs', [])) or 'Không có'}",
+        "",
+        "3. TRIỆU CHỨNG KHAI BÁO & SÀNG LỌC CỜ ĐỎ:",
+        f"- Triệu chứng người bệnh mô tả: {'; '.join(user_symptoms[:3])}",
+        f"- Kết quả sàng lọc Cờ Đỏ cấp cứu: {'🚨 CẢNH BÁO DƯƠNG TÍNH (' + red_flag_alert['category'] + ')' if red_flag_alert else '✅ ÂM TÍNH (Không phát hiện dấu hiệu đe dọa tính mạng cấp tính)'}",
+        "",
+        "4. NHẬT KÝ TIÊU THỤ 24H GẦN NHẤT:",
+    ]
+    for it in recent_intake:
+        text_lines.append(f"  • {it}")
+    text_lines.extend([
+        "",
+        "5. CÂU HỎI ĐỀ XUẤT CHO BỆNH NHÂN HỎI BÁC SĨ:",
+    ])
+    for i, q in enumerate(suggested_questions, 1):
+        text_lines.append(f"  {i}. {q}")
+    text_lines.extend([
+        "",
+        "--------------------------------------------------------------------------------",
+        "⚠️ LƯU Ý Y KHOA: Báo cáo này trích xuất tự động từ nhật ký lối sống của người dùng",
+        "nhằm hỗ trợ Bác sĩ lâm sàng nắm nhanh bệnh sử 24h. Báo cáo KHÔNG thay thế chẩn đoán",
+        "hay y lệnh chuyên khoa của Bác sĩ điều trị.",
+        "================================================================================",
+    ])
+
+    return {
+        "ok": True,
+        "report_id": report_id,
+        "timestamp": now_str,
+        "patient": {
+            "id": user_id,
+            "persona": "Sinh viên / Nhân viên văn phòng (20–28 tuổi)",
+            "hp": st.get("hp", 100),
+            "sanity": st.get("sanity", 100),
+            "sleep": sleep_entry,
+        },
+        "vitals_24h": {
+            "kcal": daily_kcal,
+            "sugar_g": daily_sugar,
+            "sugar_status": sugar_status,
+            "caffeine_mg": daily_caffeine,
+            "caffeine_status": caff_status,
+            "debuffs": [d.get("name", "") if isinstance(d, dict) else str(d) for d in st.get("active_debuffs", [])],
+        },
+        "symptoms": user_symptoms,
+        "red_flag": {
+            "is_red_flag": bool(red_flag_alert),
+            "category": red_flag_alert.get("category", "") if red_flag_alert else "",
+            "summary": "ÂM TÍNH (Không phát hiện dấu hiệu cấp cứu)" if not red_flag_alert else "DƯƠNG TÍNH CỜ ĐỎ: " + red_flag_alert.get("category", ""),
+        },
+        "recent_intake": recent_intake,
+        "suggested_questions": suggested_questions,
+        "formatted_text": "\n".join(text_lines),
+    }
+

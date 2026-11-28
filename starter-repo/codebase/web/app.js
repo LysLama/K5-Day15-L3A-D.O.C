@@ -904,7 +904,163 @@
     }
   }
 
+  let currentClinicalText = "";
+
   function bindEvents() {
+    // Clinical Modal Handlers (Phiếu Khám Bác Sĩ)
+    async function openClinicalModal() {
+      const modal = $("#clinical-modal");
+      if (!modal) return;
+      modal.hidden = false;
+      modal.removeAttribute("hidden");
+      modal.classList.add("active");
+      window.SoundFX.poke();
+
+      try {
+        const data = await api("/api/clinical_summary");
+        if (data && data.ok) {
+          currentClinicalText = data.formatted_text || "";
+
+          $("#clin-report-id").textContent = data.report_id || "DOC-24H";
+          $("#clin-timestamp").textContent = "Thời điểm xuất: " + (data.timestamp || new Date().toLocaleString("vi-VN"));
+
+          const p = data.patient || {};
+          $("#clin-vitals").textContent = `HP: ${p.hp || 100}/100 · Sanity: ${p.sanity || 100}/100`;
+
+          const rf = data.red_flag || {};
+          const rfStatus = $("#clin-rf-status");
+          const rfSub = $("#clin-rf-sub");
+          if (rf.is_red_flag) {
+            rfStatus.textContent = "🚨 DƯƠNG TÍNH";
+            rfStatus.className = "clinical-card-val text-red";
+            rfSub.textContent = rf.category || "Phát hiện dấu hiệu cấp cứu";
+          } else {
+            rfStatus.textContent = "✅ ÂM TÍNH";
+            rfStatus.className = "clinical-card-val text-green";
+            rfSub.textContent = "Không có dấu hiệu đau ngực đè ép / khó thở cấp";
+          }
+
+          const v = data.vitals_24h || {};
+          $("#clin-kcal").textContent = `${v.kcal || 0} kcal`;
+          $("#clin-sugar").textContent = `${v.sugar_g || 0}g`;
+          $("#clin-caff").textContent = `${v.caffeine_mg || 0}mg`;
+          $("#clin-sleep").textContent = p.sleep ? (p.sleep.length > 28 ? p.sleep.slice(0, 28) + "…" : p.sleep) : "4.0 giờ";
+
+          const sBadge = $("#clin-sugar-badge");
+          if (v.sugar_g > 50) {
+            sBadge.textContent = "VƯỢT NGƯỠNG (>50g)";
+            sBadge.className = "clin-status-pill danger";
+          } else if (v.sugar_g >= 40) {
+            sBadge.textContent = "CẬN NGƯỠNG (>40g)";
+            sBadge.className = "clin-status-pill warn";
+          } else {
+            sBadge.textContent = "An toàn (<50g)";
+            sBadge.className = "clin-status-pill ok";
+          }
+
+          const cBadge = $("#clin-caff-badge");
+          if (v.caffeine_mg > 400) {
+            cBadge.textContent = "VƯỢT NGƯỠNG (>400mg)";
+            cBadge.className = "clin-status-pill danger";
+          } else if (v.caffeine_mg >= 200) {
+            cBadge.textContent = "MỨC CAO (>200mg)";
+            cBadge.className = "clin-status-pill warn";
+          } else {
+            cBadge.textContent = "An toàn (<400mg)";
+            cBadge.className = "clin-status-pill ok";
+          }
+
+          const symList = $("#clin-symptoms-list");
+          symList.innerHTML = "";
+          const syms = data.symptoms || [];
+          if (syms.length === 0) {
+            symList.innerHTML = "<em>Chưa ghi nhận triệu chứng cấp; kiểm tra thể trạng định kỳ.</em>";
+          } else {
+            syms.forEach((s) => {
+              const div = document.createElement("div");
+              div.className = "symptom-item";
+              div.textContent = s;
+              symList.appendChild(div);
+            });
+          }
+
+          const intakeList = $("#clin-intake-list");
+          intakeList.innerHTML = "";
+          const intakes = data.recent_intake || [];
+          if (intakes.length === 0) {
+            intakeList.innerHTML = "<li>Chưa có ghi nhận trong 24h qua</li>";
+          } else {
+            intakes.forEach((it) => {
+              const li = document.createElement("li");
+              li.textContent = it;
+              intakeList.appendChild(li);
+            });
+          }
+
+          const qList = $("#clin-questions-list");
+          qList.innerHTML = "";
+          const qs = data.suggested_questions || [];
+          qs.forEach((q) => {
+            const li = document.createElement("li");
+            li.textContent = q;
+            qList.appendChild(li);
+          });
+        }
+      } catch (e) {
+        console.error("Lỗi tải phiếu lâm sàng:", e);
+      }
+    }
+
+    function closeClinicalModal() {
+      const modal = $("#clinical-modal");
+      if (!modal) return;
+      modal.classList.remove("active");
+      modal.hidden = true;
+      modal.setAttribute("hidden", "");
+    }
+
+    const openClinBtn = $("#open-clinical-modal-btn");
+    if (openClinBtn) openClinBtn.addEventListener("click", openClinicalModal);
+
+    const chatClinBtn = $("#chat-export-clinical-btn");
+    if (chatClinBtn) chatClinBtn.addEventListener("click", openClinicalModal);
+
+    const logClinBtn = $("#log-export-clinical-btn");
+    if (logClinBtn) logClinBtn.addEventListener("click", openClinicalModal);
+
+    const closeClinBtn = $("#close-clinical-modal-btn");
+    if (closeClinBtn) closeClinBtn.addEventListener("click", closeClinicalModal);
+
+    const cancelClinBtn = $("#cancel-clinical-btn");
+    if (cancelClinBtn) cancelClinBtn.addEventListener("click", closeClinicalModal);
+
+    const clinModal = $("#clinical-modal");
+    if (clinModal) {
+      clinModal.addEventListener("click", (e) => {
+        if (e.target === clinModal) closeClinicalModal();
+      });
+    }
+
+    const printClinBtn = $("#print-clinical-btn");
+    if (printClinBtn) printClinBtn.addEventListener("click", () => window.print());
+
+    const copyClinBtn = $("#copy-clinical-btn");
+    if (copyClinBtn) {
+      copyClinBtn.addEventListener("click", async () => {
+        try {
+          if (!currentClinicalText) {
+            const data = await api("/api/clinical_summary");
+            currentClinicalText = data.formatted_text || "";
+          }
+          await navigator.clipboard.writeText(currentClinicalText);
+          copyClinBtn.textContent = "✅ Đã sao chép!";
+          setTimeout(() => (copyClinBtn.textContent = "📋 Sao chép tóm tắt"), 2000);
+        } catch {
+          alert("Vui lòng bôi đen văn bản để sao chép trực tiếp.");
+        }
+      });
+    }
+
     // User Testing Modal Handlers
     function openTestModal() {
       const modal = $("#testing-modal");

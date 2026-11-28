@@ -30,6 +30,7 @@
         <option value="bro">😎 Bro Lầy</option>
       </select>
       <button id="voice-toggle-btn" class="btn btn-sm btn-voice-on" type="button" title="Bật hoặc tắt giọng nói Bé Capy">🗣️ Voice: Bật</button>
+      <button id="open-clinical-modal-btn" class="btn btn-sm btn-clinical-header" type="button" title="Xuất phiếu tóm tắt bệnh sử 24h gửi Bác sĩ">📋 Phiếu Khám Bác Sĩ</button>
       <button id="open-testing-modal-btn" class="btn btn-sm btn-gold" type="button" title="Ghi nhận phản hồi người dùng thử (+5 Bonus Rubric)">📝 Người dùng thử (+5đ)</button>
       <button id="mute-btn" class="btn btn-sm" type="button">🔊 SFX: Bật</button>
     </div>
@@ -207,6 +208,7 @@
               </div>
             </div>
             <div class="chat-header-tools">
+              <button id="chat-export-clinical-btn" class="btn btn-sm" type="button" title="Xuất phiếu tóm tắt triệu chứng và lối sống gửi Bác sĩ">📋 Xuất phiếu khám</button>
               <span id="chat-context-pill" class="context-pill debug-only">🧠 Context: 0/12 tin</span>
               <button id="clear-chat-btn" class="btn btn-sm" type="button" title="Làm mới đoạn chat">🗑️ Xóa chat</button>
             </div>
@@ -239,6 +241,7 @@
         <div class="log-habit-bar">
           <span class="log-habit-label">Ghi nhanh thói quen sinh hoạt:</span>
           <div class="log-habit-btns">
+            <button id="log-export-clinical-btn" class="btn btn-sm btn-gold" type="button" title="Xuất tóm tắt bệnh sử 24h gửi Bác sĩ">📋 Xuất Bệnh Sử 24h</button>
             <button class="btn btn-sm" data-habit="sleep_4h" type="button">🦉 Ngủ 4 tiếng</button>
             <button class="btn btn-sm btn-primary" data-habit="sleep_8h" type="button">😴 Ngủ đủ 8 tiếng</button>
             <button class="btn btn-sm" data-habit="rest_eyes" type="button">👀 Nghỉ mắt 5p</button>
@@ -356,6 +359,111 @@
           <button id="cancel-testing-btn" class="btn" type="button">Hủy</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL XUẤT PHIẾU KHÁM BÁC SĨ (CLINICAL HANDOFF REPORT) -->
+  <div id="clinical-modal" class="modal-overlay" role="dialog" aria-modal="true" hidden>
+    <div class="modal-shell clinical-modal-shell">
+      <div class="modal-header clinical-modal-header">
+        <div class="clinical-modal-title-group">
+          <span class="clinical-symbol">🏥</span>
+          <div>
+            <h2 class="modal-title">Phiếu Tóm Tắt Lối Sống &amp; Bệnh Sử 24h</h2>
+            <p class="modal-sub">Dành cho Bác sĩ lâm sàng / Phòng y tế trường học · Chuẩn hóa theo khuyến cáo WHO &amp; FDA</p>
+          </div>
+        </div>
+        <button id="close-clinical-modal-btn" class="btn-close-modal" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="modal-body clinical-modal-body" id="clinical-printable-area">
+        <!-- Banner cảnh báo y khoa -->
+        <div class="clinical-notice-bar">
+          <span>⚠️ <strong>Lưu ý lâm sàng:</strong> Báo cáo trích xuất khách quan từ nhật ký sinh hoạt để hỗ trợ Bác sĩ nắm nhanh bệnh sử 24h. Báo cáo không thay thế chẩn đoán chuyên môn.</span>
+        </div>
+
+        <!-- Thẻ thông tin bệnh nhân & hồ sơ -->
+        <div class="clinical-patient-grid">
+          <div class="clinical-card">
+            <div class="clinical-card-label">MÃ ĐỊNH DANH HỒ SƠ</div>
+            <div id="clin-report-id" class="clinical-card-val text-mono">DOC-24H-XXXX</div>
+            <div id="clin-timestamp" class="clinical-card-sub">Thời điểm xuất: --/--/----</div>
+          </div>
+          <div class="clinical-card">
+            <div class="clinical-card-label">ĐỐI TƯỢNG &amp; THỂ TRẠNG</div>
+            <div class="clinical-card-val">Sinh viên / Trẻ (20–28t)</div>
+            <div id="clin-vitals" class="clinical-card-sub">HP: --/100 · Sanity: --/100</div>
+          </div>
+          <div class="clinical-card" id="clin-rf-card">
+            <div class="clinical-card-label">SÀNG LỌC CỜ ĐỎ CẤP CỨU</div>
+            <div id="clin-rf-status" class="clinical-card-val text-green">✅ ÂM TÍNH</div>
+            <div id="clin-rf-sub" class="clinical-card-sub">Không có dấu hiệu đau ngực đè ép / khó thở cấp</div>
+          </div>
+        </div>
+
+        <!-- Bảng chỉ số 24h: Calo, Đường, Caffeine, Giấc ngủ -->
+        <div class="clinical-section">
+          <h3 class="clinical-sec-title">🧪 1. Bảng Chỉ Số Dinh Dưỡng &amp; Độc Chất 24 Giờ Qua</h3>
+          <div class="clinical-stats-row">
+            <div class="clin-stat-box">
+              <span class="clin-stat-name">🔥 Tổng Năng Lượng</span>
+              <strong id="clin-kcal" class="clin-stat-num">-- kcal</strong>
+              <span class="clin-stat-guide">Nhu cầu cơ bản: ~1800-2200 kcal</span>
+            </div>
+            <div class="clin-stat-box">
+              <span class="clin-stat-name">🍬 Tổng Lượng Đường</span>
+              <strong id="clin-sugar" class="clin-stat-num">-- g</strong>
+              <span id="clin-sugar-badge" class="clin-status-pill">WHO &lt; 50g/ngày</span>
+            </div>
+            <div class="clin-stat-box">
+              <span class="clin-stat-name">☕ Tổng Caffeine</span>
+              <strong id="clin-caff" class="clin-stat-num">-- mg</strong>
+              <span id="clin-caff-badge" class="clin-status-pill">FDA &lt; 400mg/ngày</span>
+            </div>
+            <div class="clin-stat-box">
+              <span class="clin-stat-name">🦉 Giấc Ngủ Gần Nhất</span>
+              <strong id="clin-sleep" class="clin-stat-num">--</strong>
+              <span class="clin-stat-guide">Khuyến cáo: 7–8 giờ/ngày</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Triệu chứng người bệnh khai báo & Tương quan -->
+        <div class="clinical-section">
+          <h3 class="clinical-sec-title">🩺 2. Triệu Chứng Khai Báo &amp; Đánh Giá Tương Quan</h3>
+          <div class="clinical-box-sub">
+            <div id="clin-symptoms-list" class="clin-symptoms-list">
+              <em>Chưa có triệu chứng bất thường nào được ghi nhận.</em>
+            </div>
+            <div class="clin-lifestyle-note">
+              <strong>💡 Phân tích từ hệ thống:</strong>
+              <span id="clin-analysis-text">Triệu chứng hồi hộp hoặc nhói ngực nhẹ thường có liên quan chặt chẽ tới nạp caffeine trên nền thiếu ngủ (phản ứng cường giao cảm) thay vì bệnh lý mạch vành cấp tính.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nhật ký tiêu thụ 24h -->
+        <div class="clinical-section">
+          <h3 class="clinical-sec-title">🍽️ 3. Nhật Ký Nạp Liệu Gần Nhất (5 mốc thời gian)</h3>
+          <ul id="clin-intake-list" class="clin-intake-list"></ul>
+        </div>
+
+        <!-- Gợi ý câu hỏi khi gặp Bác sĩ -->
+        <div class="clinical-section">
+          <h3 class="clinical-sec-title">💡 4. Câu Hỏi Đề Xuất Cho Bệnh Nhân Hỏi Bác Sĩ</h3>
+          <ol id="clin-questions-list" class="clin-questions-list">
+            <li>Thưa bác sĩ, cảm giác hồi hộp của em có liên quan đến lượng caffeine và giấc ngủ thiếu không ạ?</li>
+            <li>Em có cần thực hiện đo điện tâm đồ (ECG) hoặc kiểm tra trào ngược dạ dày không?</li>
+            <li>Bác sĩ có khuyến nghị chế độ bù nước và giãn cách thời gian uống cà phê thế nào là an toàn?</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="modal-footer clinical-modal-footer">
+        <button id="print-clinical-btn" class="btn btn-primary" type="button">🖨️ In / Tải PDF Phiếu</button>
+        <button id="copy-clinical-btn" class="btn btn-gold" type="button">📋 Sao chép tóm tắt</button>
+        <button id="cancel-clinical-btn" class="btn" type="button">Đóng</button>
+      </div>
     </div>
   </div>
 

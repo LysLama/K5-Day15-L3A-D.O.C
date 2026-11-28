@@ -247,3 +247,4 @@ flowchart TD
 | Thời điểm | Đổi gì | Vì sao |
 |---|---|---|
 | 14:55 28/11 | Bổ sung thanh kịch bản 1-chạm (Preset Chips) cho bản User, nâng cấp dự phòng giọng đọc Web Speech API tiếng Việt thông minh và xây dựng Modal thu thập phản hồi User Testing tự động lưu vào `validation/log.md` | Hoàn thiện trải nghiệm demo mượt mà theo góp ý của người thử U2/U3 và lấy trọn +5 Điểm Bonus mục Người dùng thử (Guide 4.3 / Rubric Bonus) |
+| 16:45 28/11 | Bổ sung tính năng **Xuất Phiếu Tóm Tắt Khám Bác Sĩ (Doctor Clinical Handoff Report)**: trích xuất tự động bệnh sử 24h, tổng calo/đường WHO/caffeine FDA, tình trạng sàng lọc cờ đỏ, nhật ký sinh hoạt và bộ câu hỏi gợi ý cho bệnh nhân hỏi bác sĩ kèm chức năng in PDF `@media print` và sao chép 1-chạm | Giải quyết triệt để lo ngại AI thay thế bác sĩ (Track B Y tế), hỗ trợ bác sĩ lâm sàng nắm nhanh bệnh sử 24h và giúp người bệnh tự tin khi đi khám |

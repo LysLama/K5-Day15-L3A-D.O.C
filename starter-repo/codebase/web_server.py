@@ -138,6 +138,10 @@ class StillAliveHandler(BaseHTTPRequestHandler):
             with _STATE_LOCK:
                 self._send_json({"ok": True, "state": _build_state_payload()})
             return
+        if parsed.path == "/api/clinical_summary":
+            with _STATE_LOCK:
+                self._send_json(tools.generate_clinical_summary(USER_ID))
+            return
         if parsed.path == "/api/foods":
             qs = parse_qs(parsed.query)
             q = (qs.get("q") or [""])[0]
