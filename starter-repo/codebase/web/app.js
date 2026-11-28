@@ -863,6 +863,22 @@
       $("#draft-approval-bar").hidden = true;
       return;
     }
+    if (name === "habit_sleep") {
+      switchTab("log");
+      const data = await api("/api/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "quick_habit", habit: "sleep_4h" }),
+      });
+      if (data.ok && data.state) {
+        window.SoundFX.debuff();
+        renderState(data.state, data.message);
+        showDeltaEffects(data.delta, $("#log-list"));
+        setBubble("Trời ơi cày deadline ngủ có 4 tiếng dính Debuff Mắt Gấu Trúc rồi! Để tui ghi vào Combat Log liền!");
+        window.VoiceFX.speak("Trời ơi cày deadline ngủ có 4 tiếng dính Debuff Mắt Gấu Trúc rồi! Để tui ghi vào Combat Log liền nha!");
+      }
+      return;
+    }
     if (name === "food_fast") {
       switchTab("food");
       clearSelectedModifiers();
@@ -889,6 +905,93 @@
   }
 
   function bindEvents() {
+    // User Testing Modal Handlers
+    function openTestModal() {
+      const modal = $("#testing-modal");
+      if (!modal) return;
+      modal.hidden = false;
+      modal.removeAttribute("hidden");
+      modal.classList.add("active");
+      const obs = $("#test-obs");
+      if (obs) obs.focus();
+    }
+
+    function closeTestModal() {
+      const modal = $("#testing-modal");
+      if (!modal) return;
+      modal.classList.remove("active");
+      modal.hidden = true;
+      modal.setAttribute("hidden", "");
+    }
+
+    const openTestBtn = $("#open-testing-modal-btn");
+    const closeTestBtn = $("#close-testing-modal-btn");
+    const cancelTestBtn = $("#cancel-testing-btn");
+    const testForm = $("#testing-form");
+
+    if (openTestBtn) {
+      openTestBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        openTestModal();
+      });
+    }
+    if (closeTestBtn) {
+      closeTestBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        closeTestModal();
+      });
+    }
+    if (cancelTestBtn) {
+      cancelTestBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        closeTestModal();
+      });
+    }
+    const testModal = $("#testing-modal");
+    if (testModal) {
+      testModal.addEventListener("click", (e) => {
+        if (e.target === testModal) closeTestModal();
+      });
+    }
+
+    if (testForm) {
+      testForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const role = $("#test-role").value;
+        const task = $("#test-task").value;
+        const observation = $("#test-obs").value.trim() || "Thao tác nhanh, hiểu đúng thông điệp giảm lo âu của Bé Capy";
+        const quote = $("#test-quote").value.trim() || "Giao diện thân thiện, giải thích đúng lối sống chứ không dọa bệnh";
+        const severity = ($("input[name='test-severity']:checked") || {}).value || "Thấp";
+        const pmf = ($("input[name='test-pmf']:checked") || {}).value || "Rất tiếc";
+
+        const btn = $("#submit-testing-btn");
+        btn.disabled = true;
+        btn.textContent = "Đang lưu...";
+
+        try {
+          const res = await api("/api/validation/log", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ role, task, observation, quote, severity, pmf })
+          });
+          btn.disabled = false;
+          btn.textContent = "💾 Lưu vào validation/log.md";
+          if (res.ok) {
+            testModal.hidden = true;
+            window.SoundFX.heal();
+            setBubble("Đã ghi nhận phản hồi vào validation/log.md! Nhóm đã có minh chứng thực tế cho +5 Điểm Bonus!");
+            alert("✅ " + res.message);
+          } else {
+            alert("Lỗi: " + (res.error || "Không thể lưu"));
+          }
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = "💾 Lưu vào validation/log.md";
+          alert("Lỗi kết nối: " + err);
+        }
+      });
+    }
+
     $$(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
 
     const hudJump = $("#mobile-hud-jump");

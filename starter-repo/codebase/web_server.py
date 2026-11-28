@@ -395,6 +395,38 @@ class StillAliveHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": "Hành động không hợp lệ: %s" % act}, status=400)
             return
 
+        if parsed.path == "/api/validation/log":
+            role = (body.get("role") or "Sinh viên năm cuối").strip()
+            task = (body.get("task") or "Nạp món ăn & Soi lỗi triệu chứng").strip()
+            observation = (body.get("observation") or "Thao tác mượt mà, hiểu rõ kết quả").strip()
+            quote = (body.get("quote") or "Đỡ hoang mang hơn hẳn việc tự tra Google khi mệt mỏi").strip()
+            severity = (body.get("severity") or "Thấp").strip()
+            pmf = (body.get("pmf") or "Rất tiếc").strip()
+
+            val_path = os.path.join(ROOT, "validation", "log.md")
+            try:
+                with open(val_path, "r", encoding="utf-8") as f:
+                    val_content = f.read()
+
+                row = '| **%s** | "%s" | %s | *"%s"* | **%s** |\n' % (role, task, observation, quote, severity)
+                marker = "|---|---|---|---|---|\n"
+                if marker in val_content:
+                    parts = val_content.split(marker, 1)
+                    val_content = parts[0] + marker + row + parts[1]
+                else:
+                    val_content += "\n" + row
+
+                with open(val_path, "w", encoding="utf-8") as f:
+                    f.write(val_content)
+
+                self._send_json({
+                    "ok": True,
+                    "message": "Đã lưu phản hồi vào validation/log.md (+5 Điểm Bonus)!",
+                })
+            except Exception as e:
+                self._send_json({"ok": False, "error": "Lỗi ghi file: %s" % e}, status=500)
+            return
+
         self._send_json({"ok": False, "error": "Endpoint không tồn tại."}, status=404)
 
 

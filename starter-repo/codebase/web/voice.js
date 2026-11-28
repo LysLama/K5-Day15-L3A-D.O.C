@@ -44,6 +44,30 @@
     setSpeakingUI(false, false);
   }
 
+  let cachedVoices = [];
+  function loadVoices() {
+    if (!global.speechSynthesis) return [];
+    cachedVoices = global.speechSynthesis.getVoices() || [];
+    return cachedVoices;
+  }
+  if (global.speechSynthesis) {
+    loadVoices();
+    if (global.speechSynthesis.onvoiceschanged !== undefined) {
+      global.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }
+
+  function findBestVoice() {
+    const voices = cachedVoices.length ? cachedVoices : loadVoices();
+    if (!voices || !voices.length) return null;
+    const vi = voices.find((v) => {
+      const l = (v.lang || "").toLowerCase();
+      const n = (v.name || "").toLowerCase();
+      return l.startsWith("vi") || n.includes("vietnam") || n.includes("hoaimy") || n.includes("namminh");
+    });
+    return vi || null;
+  }
+
   function fallbackBrowserSpeech(text, isClinical, mySeq) {
     if (!global.speechSynthesis || mySeq !== speakSeq) return;
     try {
@@ -53,7 +77,13 @@
         .slice(0, 360);
       if (!clean.trim()) return;
       const u = new SpeechSynthesisUtterance(clean);
-      u.lang = "vi-VN";
+      const best = findBestVoice();
+      if (best) {
+        u.voice = best;
+        u.lang = best.lang || "vi-VN";
+      } else {
+        u.lang = "vi-VN";
+      }
       u.pitch = isClinical ? 0.95 : (preset === "chibi" ? 1.35 : (preset === "bro" ? 0.9 : 1.05));
       u.rate = isClinical ? 1.0 : 1.12;
       u.onstart = () => {
@@ -62,6 +92,9 @@
       u.onend = u.onerror = () => {
         if (mySeq === speakSeq) setSpeakingUI(false, false);
       };
+      if (global.speechSynthesis.paused) {
+        global.speechSynthesis.resume();
+      }
       global.speechSynthesis.speak(u);
     } catch {
       setSpeakingUI(false, false);
