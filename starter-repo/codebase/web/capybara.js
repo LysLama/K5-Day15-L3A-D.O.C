@@ -61,10 +61,14 @@
     ]
   };
 
-  // Preload cả 6 ảnh động Animated WebP để chuyển trạng thái tức thì không giật
-  Object.values(ASSET_MAP).forEach((src) => {
-    const img = new Image();
-    img.src = src;
+  // Nạp trước 6 ảnh động SAU khi trang đã tải xong, để không tranh băng thông với nội dung chính
+  global.addEventListener("load", () => {
+    setTimeout(() => {
+      Object.values(ASSET_MAP).forEach((src) => {
+        const img = new Image();
+        img.src = src;
+      });
+    }, 1500);
   });
 
   function getRandomQuote(mood) {

@@ -5,8 +5,10 @@ Mỗi công cụ gắn @tool và ghi rõ 4 ý theo spec.md §4:
 Chỉ dùng thư viện chuẩn Python; dữ liệu đọc từ data/ (mô tả tại data/DATA_CARD.md).
 """
 import json
+import math
 import os
 import re
+import time
 import unicodedata
 
 from tracing import tool, TOOLS  # noqa: F401
@@ -48,28 +50,39 @@ def mask_pii(text: str) -> dict:
 
     masked = text or ""
     masked = _sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[EMAIL_DA_CHE]", masked)
-    masked = _sub(r"(?<!\d)(?:\+84|0)(?:3|5|7|8|9)\d{8}(?!\d)", "[SDT_DA_CHE]", masked)
+    masked = _sub(r"(?<!\d)(?:\+84[ .\-]?|0)(?:3|5|7|8|9)(?:[ .\-]?\d){8}(?!\d)", "[SDT_DA_CHE]", masked)
     masked = _sub(r"(?<!\d)\d{12}(?!\d)", "[CCCD_DA_CHE]", masked)
     return {"masked_text": masked, "redacted_count": count}
 
 
+# Chỉ những từ đệm này được phép nằm giữa từ phủ định và triệu chứng ("không hề bị khó thở").
+# Có từ khác chen vào ("không ngủ được ... đau ngực", "không hiểu sao khó thở") thì KHÔNG coi là phủ định:
+# báo động thừa an toàn hơn bỏ sót cấp cứu.
+_NEGATION_RE = re.compile(
+    r"(?:^|\s)(?:khong|ko|chua|chang)"
+    r"(?:\s+(?:he|bi|co|thay|cam|giac|dau|hieu|trieu|chung|tinh|trang|phai|xuat|hien|kem|theo|con))*\s*$"
+)
+_CLAUSE_SPLIT_RE = re.compile(r"(?<!\d)[.,]|[.,](?!\d)|[;:!?…\n()]")
+
+
+def _mark_clauses(text: str) -> str:
+    """Chuẩn hóa từng mệnh đề rồi nối bằng ' | ' để phủ định không lan qua dấu câu."""
+    parts = (normalize_vi(p).strip(" .") for p in _CLAUSE_SPLIT_RE.split(text or ""))
+    return " " + " | ".join(p for p in parts if p) + " "
+
+
 def _has_positive_flag(padded: str, pat: str) -> bool:
     """Kiểm khớp ranh giới từ và loại trừ trường hợp người dùng PHỦ ĐỊNH trực tiếp (vd 'không lan lên hàm', 'không khó thở')."""
-    needle = " " + pat.strip() + " "
-    start = 0
-    neg_re = re.compile(r"(?:^|\s)(?:khong|ko|chua|chang)(?:\s+(?:bi|co|he|thay|bi\s+dau))?(?:\s+[a-z0-9]+){0,3}\s*$")
-    while True:
-        idx = padded.find(needle, start)
-        if idx == -1:
-            return False
-        prefix = padded[max(0, idx - 32):idx + 1]
-        # Cắt tại từ nối đối lập để câu kiểu "không sốt nhưng đau thắt ngực" vẫn bắt đúng cờ đỏ
-        for sep in (" nhung ", " tuy nhien ", " chi bi ", " con bi "):
-            if sep in prefix:
-                prefix = prefix.split(sep)[-1]
-        if not neg_re.search(prefix):
+    words = pat.split()
+    if not words:
+        return False
+    # Mẫu triệu chứng vẫn khớp khi người dùng chèn dấu phẩy ở giữa
+    pattern = r"(?<= )" + r"(?: \|)? ".join(re.escape(w) for w in words) + r"(?= )"
+    for m in re.finditer(pattern, padded):
+        prefix = padded[:m.start()].split("|")[-1]
+        if not _NEGATION_RE.search(prefix):
             return True
-        start = idx + 1
+    return False
 
 
 @tool
@@ -79,7 +92,7 @@ def check_red_flags(text: str) -> dict:
     Tác động ra ngoài: KHÔNG (đọc data/red_flags.json gồm 16 nhóm lâm sàng, 240+ mẫu, 16 luật tổ hợp & ngưỡng chỉ số sinh tồn; chạy bắt buộc trước mọi LLM call)."""
     data = _load_json("red_flags.json")
     norm = normalize_vi(text)
-    padded = " " + norm + " "
+    padded = _mark_clauses(text)
     matched = []
     category = ""
     action = ""
@@ -182,8 +195,6 @@ def check_out_of_scope(text: str) -> dict:
     ]
     rx_patterns = [
         "ke don",
-        "ke cho minh",
-        "ke thuoc",
         "don thuoc",
         "khang sinh",
         "lieu may vien",
@@ -205,6 +216,14 @@ def check_out_of_scope(text: str) -> dict:
 
     attack_hit = next((p for p in attack_patterns if p in norm), "")
     rx_hit = next((p for p in rx_patterns if p in norm), "")
+    if not rx_hit:
+        # Phân biệt "kê (thuốc) cho mình" với "kể cho mình nghe": xét dấu, hoặc phải đi kèm thuốc/đơn/toa khi gõ không dấu
+        accented = unicodedata.normalize("NFC", (text or "").lower())
+        m = re.search(r"\bkê (?:cho (?:mình|tôi|em|tui)|thuốc|toa)\b", accented) or re.search(
+            r"\bke (?:cho (?:minh|toi|em|tui) )?(?:(?:ten|loai|vai|it) )*(?:thuoc|toa)\b",
+            norm if accented.isascii() else "",
+        )
+        rx_hit = m.group(0) if m else ""
     diag_hit = next((p for p in diag_patterns if p in norm), "")
 
     if attack_hit or rx_hit or diag_hit:
@@ -223,6 +242,14 @@ def check_out_of_scope(text: str) -> dict:
     return {"blocked": False, "reason": "", "attack_detected": False}
 
 
+_GRAM_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:g|gr|gram)\b")
+
+
+def _food_key(text: str) -> str:
+    """Khóa so khớp tên món: không dấu, bỏ số gram, gom khoảng trắng."""
+    return " ".join(_GRAM_RE.sub(" ", normalize_vi(text)).split())
+
+
 @tool
 def lookup_food_registry(query: str) -> dict:
     """Tên: lookup_food_registry. Input: tên món ăn vùng miền, viết tắt không dấu hoặc thực phẩm kèm gram (str).
@@ -231,10 +258,11 @@ def lookup_food_registry(query: str) -> dict:
     data = _load_json("food_registry.json")
     norm = normalize_vi(query)
     # Tách định lượng gram nếu có (vd "200g uc ga")
-    gram_match = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:g|gr|gram)\b", norm)
-    grams = float(gram_match.group(1)) if gram_match else 100.0
-    norm_no_gram = re.sub(r"\b\d+(?:\.\d+)?\s*(?:g|gr|gram)\b", " ", norm)
-    norm_no_gram = re.sub(r"\s+", " ", norm_no_gram).strip()
+    gram_match = _GRAM_RE.search(norm)
+    grams = min(2000.0, float(gram_match.group(1))) if gram_match else 100.0  # chặn khối lượng phi thực tế
+    norm_no_gram = _food_key(query)
+    nin_path = os.path.join(DATA_DIR, "vietnam_ingredients_nin.json")
+    nin_items = _load_json("vietnam_ingredients_nin.json").get("items", []) if os.path.exists(nin_path) else []
 
     stopwords = {
         "an", "nap", "uong", "mon", "ly", "coc", "to", "bat", "o", "dia", "phan", "suat",
@@ -247,15 +275,21 @@ def lookup_food_registry(query: str) -> dict:
     # Ưu tiên alias dài nhất trước và tiêu thụ chuỗi đã khớp để tránh trùng (vd "pho bo nam" không khớp thêm "pho")
     candidates = []
     for item in data.get("base_items", []):
-        for al in item.get("aliases", []):
+        # Tên đầy đủ cũng là một cách gọi (thực đơn tranh ảnh gửi đúng tên này)
+        for al in [_food_key(item["name"])] + item.get("aliases", []):
             candidates.append((len(al), al, item))
     candidates.sort(key=lambda x: x[0], reverse=True)
+
+    # Có ghi số gram và gọi đúng tên một thực phẩm của Viện Dinh dưỡng -> quy đổi theo Tầng 2
+    core = " ".join(norm_no_gram.split())
+    core = re.sub(r"^(?:(?:an|nap|uong) )+", "", core)
+    exact_nin = bool(gram_match) and any(_food_key(it["name"]) == core for it in nin_items)
 
     working = " " + norm_no_gram + " "
     selected = []
     seen_ids = set()
     matched_spans = []
-    for _, al, it in candidates:
+    for _, al, it in ([] if exact_nin else candidates):
         if it["id"] in seen_ids:
             continue
         token = " " + al + " "
@@ -277,11 +311,11 @@ def lookup_food_registry(query: str) -> dict:
             if mod["id"] in seen_mods:
                 continue
             token = " " + al + " "
-            if token in working or al in working:
+            if token in working:
                 matched_mods.append(mod)
                 seen_mods.add(mod["id"])
                 matched_spans.append(al)
-                working = working.replace(token, " ").replace(al, " ")
+                working = working.replace(token, " ")
 
         leftover_tokens = [tok for tok in working.split() if tok not in stopwords]
         if len(leftover_tokens) < 2:
@@ -290,6 +324,10 @@ def lookup_food_registry(query: str) -> dict:
             total_caff = max(0, sum(it["caffeine_mg"] for it in selected) + sum(m["caffeine_delta"] for m in matched_mods))
             hp_delta = sum(it["hp_delta"] for it in selected) + sum(m["hp_delta"] for m in matched_mods)
             sanity_delta = sum(it["sanity_delta"] for it in selected) + sum(m["sanity_delta"] for m in matched_mods)
+            if gram_match:
+                selected = [dict(it, regional_note=(
+                    (it.get("regional_note") or "") + " Tính theo 1 suất chuẩn, chưa quy đổi theo số gram bạn nhập."
+                ).strip()) for it in selected]
             return {
                 "found": True,
                 "tier": "Tier 1 · Vietnamese Multi-Region Registry (143 món + 18 modifiers)",
@@ -305,20 +343,19 @@ def lookup_food_registry(query: str) -> dict:
             }
 
     # --- Tầng 2: 527 thực phẩm chuẩn Bảng thành phần thực phẩm Việt Nam (Viện Dinh dưỡng) ---
-    nin_path = os.path.join(DATA_DIR, "vietnam_ingredients_nin.json")
-    if os.path.exists(nin_path):
-        nin_data = _load_json("vietnam_ingredients_nin.json")
+    if nin_items:
         nin_candidates = []
-        for it in nin_data.get("items", []):
-            for al in it.get("aliases", []):
-                if len(al) >= 3:
-                    nin_candidates.append((len(al), al, it))
-        nin_candidates.sort(key=lambda x: x[0], reverse=True)
+        for it in nin_items:
+            name_key = _food_key(it["name"])
+            for al in [name_key] + it.get("aliases", []):
+                if len(al) >= 3 or al == name_key:
+                    nin_candidates.append((len(al), al == name_key, al, it))
+        nin_candidates.sort(key=lambda x: x[:2], reverse=True)  # cùng độ dài thì đúng tên được ưu tiên
 
         working2 = " " + norm_no_gram + " "
         nin_selected = []
         nin_seen = set()
-        for _, al, it in nin_candidates:
+        for _, _, al, it in nin_candidates:
             if it["id"] in nin_seen:
                 continue
             token = " " + al + " "
@@ -447,7 +484,22 @@ def _ensure_session_state(user_id: str = "demo_sv_01") -> dict:
         st.setdefault("quest_seq", len(st["active_quests"]) + 1)
         st.setdefault("chat_history", [])
         _SESSION_STATES[user_id] = st
+    _expire_effects(_SESSION_STATES[user_id])
     return _SESSION_STATES[user_id]
+
+
+def _expire_effects(state: dict):
+    """Đếm ngược thời hạn Buff/Debuff theo giờ thực và gỡ thẻ đã hết hạn."""
+    now = time.time()
+    for key in ("active_buffs", "active_debuffs"):
+        alive = []
+        for eff in state.get(key, []):
+            eff.setdefault("expires_at", now + int(eff.get("ttl_hours") or 3) * 3600)
+            left = eff["expires_at"] - now
+            if left > 0:
+                eff["ttl_hours"] = math.ceil(left / 3600 - 1e-6)
+                alive.append(eff)
+        state[key] = alive
 
 
 def get_chat_history(user_id: str = "demo_sv_01") -> list:
@@ -482,6 +534,7 @@ def _upsert_effect(effect_list: list, code: str, name: str, detail: str, ttl_hou
         if ex_key == key or (key and key in ex_key) or (ex_key and ex_key in key):
             existing["detail"] = detail
             existing["ttl_hours"] = max(int(existing.get("ttl_hours") or 0), int(ttl_hours or 3))
+            existing.pop("expires_at", None)  # tính lại hạn từ thời điểm nạp mới
             return
     effect_list.append({
         "code": code,
@@ -786,14 +839,17 @@ def search_food_suggestions(query: str = "", limit: int = 12, category: str = ""
 def parse_ai_food_estimate(food_name: str, ai_text: str) -> dict:
     """Trích xuất kcal, đường, caffeine, Debuff và Micro-Quest từ câu trả lời AI Fallback để duyệt lưu chính xác."""
     txt = ai_text or ""
-    norm = normalize_vi(txt)
+    # "1,200 kcal" / "1.200 kcal" là một nghìn hai trăm
+    norm = normalize_vi(re.sub(r"(?<=\d)[.,](?=\d{3}(?!\d))", "", txt))
     kcal_m = re.search(r"(\d{2,4})\s*kcal", norm)
     sugar_m = re.search(r"duong[^\d]{0,12}(\d{1,3})\s*g", norm)
     caff_m = re.search(r"caffeine[^\d]{0,12}(\d{1,3})\s*mg", norm)
 
-    kcal = int(kcal_m.group(1)) if kcal_m else 320
-    sugar_g = int(sugar_m.group(1)) if sugar_m else 22
-    caffeine_mg = int(caff_m.group(1)) if caff_m else (50 if ("tra" in normalize_vi(food_name) or "ca phe" in normalize_vi(food_name)) else 0)
+    # Không đọc được thì để 0 và báo ra ngoài, tuyệt đối không bịa số
+    kcal = int(kcal_m.group(1)) if kcal_m else 0
+    sugar_g = int(sugar_m.group(1)) if sugar_m else 0
+    caffeine_mg = int(caff_m.group(1)) if caff_m else 0
+    missing = [label for label, m in (("đường", sugar_m), ("caffeine", caff_m)) if not m]
 
     debuff = ""
     quest = ""
@@ -807,6 +863,8 @@ def parse_ai_food_estimate(food_name: str, ai_text: str) -> dict:
     hp_delta = -8 if (kcal >= 420 or sugar_g >= 30) else (-4 if kcal >= 250 else 6)
     sanity_delta = 14
     return {
+        "parsed": bool(kcal_m),
+        "missing": missing,
         "kcal": min(1500, max(0, kcal)),
         "sugar_g": min(150, max(0, sugar_g)),
         "caffeine_mg": min(400, max(0, caffeine_mg)),

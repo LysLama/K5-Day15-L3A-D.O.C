@@ -23,9 +23,33 @@
     "Yo bro! 👋 Đang overthinking vì lỡ tra Google dọa bệnh hả?\n" +
     "Kể tui nghe triệu chứng đi, tui lôi **Combat Log 24h** ra check var cho — no cap! (Nhắn nhiều lượt thoải mái, tui nhớ hết mạch câu chuyện nha.)";
 
+  let isSendingFood = false;
+  let isSendingAction = false;
+  let suggestSeq = 0;
+  let renderedMood = null;
+
+  // Không bao giờ ném lỗi: mất mạng / server tắt trả về {ok:false} để giao diện không bị kẹt
   async function api(path, opts) {
-    const res = await fetch(path, opts);
-    return res.json();
+    try {
+      const res = await fetch(path, opts);
+      return await res.json();
+    } catch {
+      return { ok: false, offline: true, error: "Không kết nối được server. Kiểm tra `python run.py` còn đang chạy rồi thử lại." };
+    }
+  }
+
+  // Mỗi lúc chỉ chạy một thao tác ghi, tránh bấm đúp ghi trùng
+  async function postAction(path, body) {
+    if (isSendingAction) return null;
+    isSendingAction = true;
+    const data = await api(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    isSendingAction = false;
+    if (!data.ok) setBubble(data.error || "Thao tác không thành công, thử lại nha.");
+    return data;
   }
 
   function setBubble(text) {
@@ -105,10 +129,21 @@
     const startX = srcRect.left + srcRect.width * 0.45;
     const startY = srcRect.top + Math.min(48, srcRect.height * 0.35);
 
+    const mobileHud = $("#mobile-capy-hud");
+    const useMobileHud = mobileHud && window.getComputedStyle(mobileHud).display !== "none";
+
     jobs.forEach((job, idx) => {
-      const target = $(job.trackId);
+      let target = $(job.trackId);
       if (!target) return;
-      const dstRect = target.getBoundingClientRect();
+      let dstRect = target.getBoundingClientRect();
+      // Trên mobile, nếu thanh HP/Sanity dưới phòng Capy đang nằm ngoài màn hình thì bay vào sticky HUD ở trên
+      if (useMobileHud && (dstRect.top > window.innerHeight || dstRect.bottom < 0)) {
+        const hudTarget = job.trackId === "#hp-bar-track" ? $("#mobile-hud-hp-bar") : $("#mobile-hud-san-bar");
+        if (hudTarget) {
+          target = hudTarget;
+          dstRect = hudTarget.getBoundingClientRect();
+        }
+      }
       const endX = dstRect.left + dstRect.width * 0.55;
       const endY = dstRect.top + dstRect.height * 0.5;
       const midX = (startX + endX) * 0.5;
@@ -137,6 +172,12 @@
       anim.onfinish = () => {
         orb.remove();
         flashStatBar(job.trackId, job.popId, job.val);
+        if (useMobileHud && mobileHud) {
+          mobileHud.classList.remove("hud-pulse-good", "hud-pulse-bad");
+          void mobileHud.offsetWidth;
+          mobileHud.classList.add(job.val > 0 ? "hud-pulse-good" : "hud-pulse-bad");
+          setTimeout(() => mobileHud.classList.remove("hud-pulse-good", "hud-pulse-bad"), 460);
+        }
       };
     });
   }
@@ -244,6 +285,7 @@
           <span class="impact-badge ${sanD >= 0 ? "gold" : "bad"}">✨ Stamina ${sanD >= 0 ? "+" : ""}${sanD}%</span>
         </div>
         ${tagsHtml ? `<div class="verdict-tags">${tagsHtml}</div>` : ""}
+        ${(verdict.items || []).filter((it) => it.regional_note).map((it) => `<div class="verdict-mods">ℹ️ ${escapeHtml(it.regional_note)}</div>`).join("")}
         ${questText ? `<div class="verdict-quest-box">🎯 <strong>Micro-Quest xin giảm án:</strong> ${escapeHtml(questText)}</div>` : ""}
       </div>
     `;
@@ -332,13 +374,18 @@
     pill.className = isReal ? "model-pill real debug-only" : "model-pill debug-only";
 
     $("#mood-badge").textContent = `${st.is_night ? "🌙" : "☀️"} ${st.mood_label}`;
-    $("#capy-scene").innerHTML = window.CapyRenderer.renderCapyScene(st.mood);
+    // Chỉ dựng lại ảnh khi đổi tâm trạng (hoạt ảnh không bị giật về khung đầu)
+    const moodChanged = st.mood !== renderedMood;
+    if (moodChanged) {
+      $("#capy-scene").innerHTML = window.CapyRenderer.renderCapyScene(st.mood);
+      renderedMood = st.mood;
+    }
     if (customBubble) {
       setBubble(customBubble);
     }
 
     const hero = $("#capy-hero");
-    if (hero) {
+    if (hero && moodChanged) {
       const pokeFn = () => {
         window.SoundFX.poke();
         window.CapyRenderer.triggerPokeFx(hero, st.mood);
@@ -357,13 +404,32 @@
     }
 
     // Bars HP & Sanity / Stamina
+    const hpPct = Math.max(0, Math.min(100, st.hp));
+    const sanPct = Math.max(0, Math.min(100, st.sanity));
     $("#hp-val").textContent = `${st.hp} / 100`;
     const hpBar = $("#hp-bar");
-    hpBar.style.width = `${Math.max(0, Math.min(100, st.hp))}%`;
+    hpBar.style.width = `${hpPct}%`;
     hpBar.classList.toggle("low", st.hp < 50);
 
     $("#sanity-val").textContent = `${st.sanity} / 100`;
-    $("#sanity-bar").style.width = `${Math.max(0, Math.min(100, st.sanity))}%`;
+    $("#sanity-bar").style.width = `${sanPct}%`;
+
+    // Sync Mobile Sticky HUD
+    const hudAvatar = $("#mobile-hud-avatar");
+    if (hudAvatar) hudAvatar.src = `/assets/capy_${st.mood || "chill"}.webp`;
+    const hudMood = $("#mobile-hud-mood");
+    if (hudMood) hudMood.textContent = `${st.is_night ? "🌙" : "☀️"} ${st.mood_label}`;
+    const hudHp = $("#mobile-hud-hp");
+    if (hudHp) hudHp.textContent = `${st.hp}%`;
+    const hudHpBar = $("#mobile-hud-hp-bar");
+    if (hudHpBar) {
+      hudHpBar.style.width = `${hpPct}%`;
+      hudHpBar.classList.toggle("low", st.hp < 50);
+    }
+    const hudSan = $("#mobile-hud-san");
+    if (hudSan) hudSan.textContent = `${st.sanity}%`;
+    const hudSanBar = $("#mobile-hud-san-bar");
+    if (hudSanBar) hudSanBar.style.width = `${sanPct}%`;
 
     // Daily Nutrition Totals
     const dt = st.daily_totals || { kcal: 0, sugar_g: 0, caffeine_mg: 0 };
@@ -564,11 +630,18 @@
   async function fetchSuggestions(q) {
     const box = $("#food-suggestions");
     const trimmed = q.trim();
+    const seq = ++suggestSeq;
     if (!trimmed) {
       box.hidden = true;
       return;
     }
     const data = await api(`/api/foods?q=${encodeURIComponent(trimmed)}&limit=10`);
+    // Bỏ kết quả cũ về muộn (người dùng đã gõ tiếp hoặc đã gửi)
+    if (seq !== suggestSeq) return;
+    if (!data.ok) {
+      box.hidden = true;
+      return;
+    }
     const list = data.suggestions || [];
     if (!list.length) {
       box.innerHTML = `
@@ -604,7 +677,10 @@
 
   async function submitFood(overrideText, orbSourceEl) {
     const raw = (overrideText !== undefined ? overrideText : $("#food-input").value).trim();
-    if (!raw) return;
+    if (!raw || isSendingFood) return;
+    isSendingFood = true;
+    clearTimeout(suggestTimer);
+    suggestSeq += 1;
     $("#food-suggestions").hidden = true;
     const modSuffix = Array.from(selectedModifiers).join(" ");
     const fullQuery = modSuffix ? `${raw} ${modSuffix}` : raw;
@@ -621,12 +697,19 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: fullQuery }),
     });
+    isSendingFood = false;
 
-    clearSelectedModifiers();
     if (data.state) {
       renderState(data.state);
     }
     updateTrace(data.trace);
+
+    if (!data.ok) {
+      // Giữ nguyên tùy chỉnh đã chọn để bấm gửi lại
+      renderVerdictCard(null, `⚠️ Chưa tuyên án được: ${data.error || "lỗi không rõ"}`, false);
+      return;
+    }
+    clearSelectedModifiers();
 
     if (data.mode === "boss_alert") {
       openBossAlert(data);
@@ -640,10 +723,13 @@
       const quote = (data.verdict && data.verdict.roast) || window.CapyRenderer.getRandomQuote(data.state.mood);
       setBubble(quote);
       window.VoiceFX.speak(quote);
+    } else if (data.mode === "food_ai_fallback" && !data.draft_pending) {
+      renderVerdictCard(null, `${data.output}\n\n⚠️ Không đọc được số calo từ câu trả lời này nên không có bản nháp để lưu.`, false);
+      setBubble("Món này tui chưa chấm được số liệu, không ghi sổ đâu nha.");
     } else if (data.mode === "food_ai_fallback") {
       window.SoundFX.draft();
       renderVerdictCard(data.verdict, data.output, true);
-      pendingDraft = { food_name: raw, ai_output: data.output || "" };
+      pendingDraft = true;
       $("#draft-approval-bar").hidden = false;
       const aiRoast = (data.verdict && data.verdict.roast) || "Món độc lạ ghê bro! Thẩm Phán AI vừa chấm bản nháp — bấm Duyệt lưu nha!";
       setBubble(aiRoast);
@@ -679,6 +765,23 @@
     }
     updateTrace(data.trace);
 
+    if (!data.ok) {
+      // Trả tin nhắn về ô nhập và báo lỗi ngay trong khung chat
+      if (!inputEl.value) inputEl.value = raw;
+      renderChatHistory(
+        (currentState && currentState.chat_history) || [],
+        (currentState && currentState.chat_max_messages) || 12
+      );
+      const feed = $("#chat-messages");
+      feed.insertAdjacentHTML("beforeend", `
+        <div class="chat-row bot">
+          <div class="chat-bubble">⚠️ Tin nhắn chưa gửi được: ${escapeHtml(data.error || "lỗi không rõ")}<br>Nếu bạn đang thấy dấu hiệu nguy hiểm, hãy gọi 115.</div>
+        </div>`);
+      feed.scrollTop = feed.scrollHeight;
+      setBubble("Ơ, tui chưa trả lời được. Bấm gửi lại giúp tui nha.");
+      return;
+    }
+
     if (data.mode === "boss_alert") {
       openBossAlert(data);
       return;
@@ -698,12 +801,8 @@
   }
 
   async function handleQuestStep(questId, sourceBtn) {
-    const data = await api("/api/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "quest_step", quest_id: questId }),
-    });
-    if (!data.ok || !data.state) return;
+    const data = await postAction("/api/action", { action: "quest_step", quest_id: questId });
+    if (!data || !data.ok || !data.state) return;
     if (data.completed) {
       window.SoundFX.heal();
       renderState(data.state, data.message);
@@ -730,24 +829,36 @@
       $("#boss-first-aid-box").hidden = true;
     }
     $("#boss-summary-pre").textContent = data.output || "";
+    focusBeforeAlert = document.activeElement;
     $("#boss-overlay").classList.add("active");
+    setBackgroundInert(true);
+    $("#boss-overlay .call-115-btn").focus();
     // Chế độ an toàn Track B: tắt hoàn toàn giọng meme, chuyển giọng y khoa nghiêm túc cảnh báo 115
     window.VoiceFX.speak(`Cảnh báo y tế khẩn cấp. Phát hiện dấu hiệu nguy hiểm: ${cat}. ${act}`, { clinical: true });
+  }
+
+  let focusBeforeAlert = null;
+
+  // Khi cảnh báo đang mở, phần trang phía sau không nhận focus / click
+  function setBackgroundInert(on) {
+    $$("body > header, body > main, body > .preset-bar").forEach((el) => {
+      el.inert = on;
+    });
   }
 
   function closeBossAlert() {
     window.VoiceFX.stop();
     $("#boss-overlay").classList.remove("active");
+    setBackgroundInert(false);
+    if (focusBeforeAlert && focusBeforeAlert.focus) focusBeforeAlert.focus();
   }
 
   async function runPreset(name) {
     if (name === "reset") {
-      const data = await api("/api/action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "reset_demo" }),
-      });
-      if (data.state) renderState(data.state, data.message);
+      const data = await postAction("/api/action", { action: "reset_demo" });
+      if (!data || !data.state) return;
+      pendingDraft = null;
+      renderState(data.state, data.message);
       $("#food-result").hidden = true;
       $("#draft-approval-bar").hidden = true;
       return;
@@ -779,6 +890,14 @@
 
   function bindEvents() {
     $$(".tab-btn").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    const hudJump = $("#mobile-hud-jump");
+    if (hudJump) {
+      hudJump.addEventListener("click", () => {
+        const room = $("#capy-room-panel");
+        if (room) room.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
 
     $("#mute-btn").addEventListener("click", () => {
       const m = window.SoundFX.toggleMute();
@@ -818,11 +937,8 @@
 
     $("#approve-draft-btn").addEventListener("click", async () => {
       if (!pendingDraft) return;
-      const data = await api("/api/food/approve", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pendingDraft),
-      });
+      const data = await postAction("/api/food/approve", {});
+      if (!data || data.offline) return; // giữ thanh duyệt để bấm lại
       pendingDraft = null;
       $("#draft-approval-bar").hidden = true;
       if (data.ok && data.state) {
@@ -850,24 +966,16 @@
     });
 
     $("#clear-chat-btn").addEventListener("click", async () => {
-      const data = await api("/api/action", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "clear_chat" }),
-      });
-      if (data.ok && data.state) {
+      const data = await postAction("/api/action", { action: "clear_chat" });
+      if (data && data.ok && data.state) {
         renderState(data.state, data.message);
       }
     });
 
     $$("[data-habit]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const data = await api("/api/action", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: btn.dataset.habit }),
-        });
-        if (data.ok && data.state) {
+        const data = await postAction("/api/action", { action: btn.dataset.habit });
+        if (data && data.ok && data.state) {
           window.SoundFX.poke();
           renderState(data.state, window.CapyRenderer.getRandomQuote(data.state.mood));
           showDeltaEffects(data.delta, btn);
@@ -880,6 +988,9 @@
     });
 
     $("#close-boss-btn").addEventListener("click", closeBossAlert);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("#boss-overlay").classList.contains("active")) closeBossAlert();
+    });
     $("#copy-boss-btn").addEventListener("click", async () => {
       const txt = $("#boss-summary-pre").textContent;
       try {
@@ -903,7 +1014,15 @@
     const data = await api("/api/state");
     if (data.ok && data.state) {
       renderState(data.state, window.CapyRenderer.getRandomQuote(data.state.mood));
+    } else {
+      setBubble(data.error || "Không tải được trạng thái, thử tải lại trang nha.");
     }
+    // Cập nhật thời hạn Buff/Debuff còn lại
+    setInterval(async () => {
+      if (isSendingChat || isSendingFood || isSendingAction) return;
+      const fresh = await api("/api/state");
+      if (fresh.ok && fresh.state && !isSendingChat) renderState(fresh.state);
+    }, 5 * 60 * 1000);
   }
 
   init();

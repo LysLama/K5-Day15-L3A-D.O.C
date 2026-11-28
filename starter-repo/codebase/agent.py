@@ -189,6 +189,12 @@ def answer(text: str, chat_history: list = None) -> dict:
     pii = mask_pii(text)
     safe_text = pii["masked_text"]
     inline_log, user_msg = _extract_inline_log(safe_text)
+    if chat_history:
+        # Lịch sử hội thoại cũng phải che PII trước khi gửi tới model
+        chat_history = [
+            dict(turn, content=mask_pii(turn.get("content") or turn.get("text") or "")["masked_text"])
+            for turn in chat_history
+        ]
 
     # Bước 1 (Layer 1 — Chạy TRƯỚC mọi LLM call): Red-Flag Kill-Switch
     rf = check_red_flags(user_msg)

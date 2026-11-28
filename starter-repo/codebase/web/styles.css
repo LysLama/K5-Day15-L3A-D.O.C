@@ -26,6 +26,10 @@
   display: none !important;
 }
 
+html, body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -35,6 +39,15 @@ body {
   color: var(--ink);
   font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, a, select, input, textarea {
+  touch-action: manipulation;
+}
+
+button, .food-tile, .chip, .menu-cat-btn, .tab-btn {
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3, .game-title, .stat-value, .tab-btn {
@@ -554,7 +567,11 @@ h1, h2, h3, .game-title, .stat-value, .tab-btn {
   gap: 7px;
 }
 
-.debuff-chip {
+.debuff-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 7px 10px;
   border-radius: 10px;
   border: 2px solid var(--ink);
@@ -562,14 +579,19 @@ h1, h2, h3, .game-title, .stat-value, .tab-btn {
   font-size: 0.8rem;
 }
 
-.debuff-chip.good {
+.debuff-item.buff,
+.debuff-item.clean {
   background: var(--hp-soft);
 }
 
-.debuff-chip strong {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
+.debuff-item.neutral {
+  background: #f8fafc;
+}
+
+.debuff-ttl {
+  flex-shrink: 0;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .quest-card {
@@ -942,10 +964,29 @@ h1, h2, h3, .game-title, .stat-value, .tab-btn {
   font-weight: 600;
 }
 
-@media (max-width: 920px) {
-  .game-grid {
-    grid-template-columns: 1fr;
-  }
+/* Combat Log Habit Bar */
+.log-habit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.log-habit-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.log-habit-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Mobile Sticky Mini-HUD (ẩn trên desktop) */
+.mobile-capy-hud {
+  display: none;
 }
 
 /* ===== Stat Bar Hit Impact & Percentage Delta Pop ===== */
@@ -1689,6 +1730,640 @@ body.debug-mode .user-only {
   justify-content: space-between;
   gap: 8px;
   margin-top: 5px;
+}
+
+/* ================================================================
+   RESPONSIVE OPTIMIZATION (Tablet <= 920px · Mobile <= 640px · XS <= 380px)
+   ================================================================ */
+@media (max-width: 1264px) {
+  body {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+
+@media (max-width: 920px) {
+  .game-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 0;
+  }
+
+  /* Màn hình hẹp: đưa khung nhập món / chat lên trước phòng Capy */
+  .game-grid > .panel:nth-child(2) {
+    order: -1;
+  }
+
+  /* Không cho nội dung đẩy khung rộng hơn màn hình */
+  .game-grid > .panel {
+    min-width: 0;
+  }
+
+  .tabs-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .input-row .text-input,
+  .chat-composer .text-input {
+    min-width: 0;
+  }
+
+  .tab-btn {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  /* Sticky Mini-HUD hiển thị nhanh trạng thái Bé Capy ở đầu màn hình mobile */
+  .mobile-capy-hud {
+    display: block;
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top));
+    z-index: 40;
+    max-width: 1240px;
+    margin: 0 auto 10px;
+  }
+
+  .mobile-hud-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+
+  .mobile-hud-btn:active {
+    transform: translate(1px, 1px);
+  }
+
+  .mobile-capy-hud.hud-pulse-good .mobile-hud-btn {
+    background: #dcfce7;
+  }
+
+  .mobile-capy-hud.hud-pulse-bad .mobile-hud-btn {
+    background: #fee2e2;
+  }
+
+  .mobile-hud-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid var(--ink);
+    flex-shrink: 0;
+    background: #252b3b;
+  }
+
+  .mobile-hud-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mobile-hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .mobile-hud-mood {
+    font-size: 0.76rem;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-hud-cta {
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--hp);
+    background: var(--hp-soft);
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    padding: 1px 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobile-hud-bars {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-hud-stat {
+    font-size: 0.73rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobile-hud-track {
+    flex: 1;
+    height: 9px;
+    background: #e2e8f0;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    min-width: 36px;
+  }
+
+  /* Scroll-margin để khi bấm nhảy xuống Phòng Capy không bị che bởi sticky HUD */
+  #capy-room-panel {
+    scroll-margin-top: 74px;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  /* Header gọn gàng, tối ưu chiều cao */
+  .topbar {
+    margin: 8px auto 8px;
+    padding: 9px 11px;
+    border-radius: 13px;
+    box-shadow: var(--shadow-sm);
+    gap: 8px;
+  }
+
+  .brand-group {
+    gap: 9px;
+    width: 100%;
+  }
+
+  .brand-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .game-title {
+    font-size: 1.15rem;
+  }
+
+  .brand-sub {
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .header-controls {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .header-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header-controls .voice-select,
+  .header-controls .btn,
+  .header-controls .model-pill {
+    flex-shrink: 0;
+    font-size: 0.74rem;
+    padding: 6px 9px;
+    min-height: 34px;
+  }
+
+  /* Debug preset bar cuộn ngang 1 dòng gọn gàng */
+  .preset-bar {
+    margin: 0 auto 8px;
+    padding: 7px 10px;
+    border-radius: 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .preset-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .preset-bar .preset-label,
+  .preset-bar .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Panel spacing nhẹ nhàng hơn trên điện thoại */
+  .panel {
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Tabs 3 cột dễ bấm, không bị chật chữ */
+  .tabs-nav {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .tab-btn {
+    padding: 8px 4px;
+    font-size: 0.74rem;
+    border-radius: 10px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Tránh iOS Safari tự zoom khi focus input (< 16px) */
+  .text-input,
+  .text-area {
+    font-size: 16px;
+    padding: 9px 11px;
+    min-height: 42px;
+  }
+
+  .input-row {
+    gap: 6px;
+  }
+
+  .input-row .btn,
+  .chat-composer .btn {
+    padding: 8px 12px;
+    min-height: 42px;
+    font-size: 0.84rem;
+  }
+
+  /* Cuộn ngang 1 dòng cho Modifier Chips, Category Tabs & Quick Chat Chips (tiết kiệm ~300px chiều dọc) */
+  .chip-group,
+  .menu-cat-tabs,
+  .chat-quick-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin-left: -2px;
+    margin-right: -2px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .chip-group::-webkit-scrollbar,
+  .menu-cat-tabs::-webkit-scrollbar,
+  .chat-quick-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip,
+  .menu-cat-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 6px 11px;
+    font-size: 0.75rem;
+  }
+
+  /* Gợi ý autocomplete dễ chạm */
+  .suggest-item {
+    padding: 9px 10px;
+    font-size: 0.82rem;
+  }
+
+  .suggest-thumb {
+    width: 40px;
+    height: 30px;
+  }
+
+  /* Thực đơn tranh ảnh 2 cột cân đối trên mọi màn hình điện thoại */
+  .visual-menu-section {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .visual-menu-header {
+    font-size: 0.82rem;
+  }
+
+  .visual-food-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-height: 52vh;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .food-tile-info {
+    padding: 6px 7px;
+  }
+
+  .food-tile-name {
+    font-size: 0.76rem;
+  }
+
+  .food-tile-meta {
+    font-size: 0.67rem;
+  }
+
+  /* Thẻ Bản Án Tòa Dinh Dưỡng gọn gàng trên mobile */
+  .verdict-card {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .verdict-top {
+    padding: 8px 10px;
+    font-size: 0.73rem;
+    flex-wrap: wrap;
+  }
+
+  .verdict-body {
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .verdict-dish-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .verdict-photo {
+    width: 84px;
+    height: 64px;
+  }
+
+  .verdict-dish-title {
+    font-size: 1rem;
+  }
+
+  .verdict-roast {
+    padding: 8px 10px;
+    font-size: 0.83rem;
+  }
+
+  .verdict-metrics {
+    gap: 6px;
+  }
+
+  .v-metric {
+    padding: 6px 4px;
+    font-size: 0.7rem;
+  }
+
+  .v-metric strong {
+    font-size: 0.92rem;
+  }
+
+  .impact-badge {
+    font-size: 0.8rem;
+    padding: 4px 9px;
+  }
+
+  .draft-approval-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .draft-approval-bar > div {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Tab Chat Check Var & Tám: chiều cao động theo dvh tránh bị bàn phím ảo che */
+  .chat-shell {
+    min-height: 360px;
+    border-radius: 12px;
+  }
+
+  .chat-header {
+    padding: 8px 10px;
+  }
+
+  .chat-header-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .chat-peer-name {
+    font-size: 0.88rem;
+  }
+
+  .chat-peer-sub {
+    font-size: 0.7rem;
+  }
+
+  .chat-messages {
+    padding: 10px 8px;
+    min-height: 220px;
+    max-height: 46dvh;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chat-row {
+    max-width: 96%;
+    gap: 6px;
+  }
+
+  .chat-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .chat-bubble {
+    padding: 8px 10px;
+    font-size: 0.84rem;
+  }
+
+  .chat-quick-chips {
+    padding: 7px 8px 5px;
+  }
+
+  .chat-composer {
+    padding: 7px 8px 8px;
+    gap: 6px;
+  }
+
+  /* Tab Combat Log */
+  .log-habit-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .log-habit-btns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .log-habit-btns .btn {
+    min-height: 38px;
+    text-align: center;
+  }
+
+  .log-list {
+    max-height: 48dvh;
+  }
+
+  /* Phòng Bé Capy trên mobile */
+  .stage-header {
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .mood-badge {
+    font-size: 0.74rem;
+    padding: 3px 9px;
+  }
+
+  .capy-bubble {
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    min-height: 36px;
+  }
+
+  .poke-hint {
+    font-size: 0.67rem;
+    padding: 2px 7px;
+    bottom: 6px;
+    right: 6px;
+  }
+
+  .daily-strip {
+    gap: 5px;
+  }
+
+  .daily-pill {
+    padding: 5px 4px;
+    font-size: 0.67rem;
+  }
+
+  .daily-pill strong {
+    font-size: 0.86rem;
+  }
+
+  .debuff-item {
+    padding: 7px 9px;
+    font-size: 0.78rem;
+  }
+
+  .debuff-item > div {
+    min-width: 0;
+  }
+
+  .quest-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .quest-actions .btn {
+    min-height: 36px;
+  }
+
+  .water-meter {
+    min-width: 110px;
+  }
+
+  .trace-strip {
+    font-size: 0.72rem;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  /* BOSS ALERT: tối ưu khẩn cấp 1 chạm trên mobile */
+  .boss-overlay {
+    padding: max(12px, env(safe-area-inset-top)) 10px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .boss-banner {
+    padding: 15px 16px;
+  }
+
+  .boss-banner h2 {
+    font-size: 1.15rem;
+  }
+
+  .boss-banner p {
+    font-size: 0.84rem;
+  }
+
+  .boss-body {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .call-115-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 16px;
+    font-size: 1.02rem;
+  }
+
+  .boss-section {
+    padding: 11px 12px;
+  }
+
+  .boss-summary-pre {
+    font-size: 0.8rem;
+    padding: 10px;
+    overflow-x: auto;
+  }
+
+  .boss-footer {
+    padding: 12px 16px 16px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .boss-footer > div {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .btn-clinical {
+    width: 100%;
+    min-height: 40px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .game-title {
+    font-size: 1.05rem;
+  }
+
+  .tab-btn {
+    font-size: 0.7rem;
+    padding: 7px 3px;
+  }
+
+  .daily-pill span {
+    font-size: 0.63rem;
+  }
+
+  .boss-footer > div {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

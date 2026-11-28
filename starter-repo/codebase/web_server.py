@@ -27,6 +27,9 @@ STATIC_DIR = os.path.abspath(os.path.join(HERE, "web"))
 mimetypes.add_type("image/webp", ".webp")
 USER_ID = "demo_sv_01"
 _STATE_LOCK = threading.Lock()
+MAX_BODY_BYTES = 64 * 1024
+# Bản nháp AI chờ duyệt do server giữ: client không tự gửi số liệu lên để ghi sổ được
+_PENDING_DRAFTS = {}
 
 
 def _build_state_payload(user_id: str = USER_ID) -> dict:
@@ -49,7 +52,7 @@ def _build_state_payload(user_id: str = USER_ID) -> dict:
         "mood_label": mood_info["mood_label"],
         "is_night": mood_info["is_night"],
         "model_provider": ai.MODEL_PROVIDER,
-        "model_name": ai.MODEL_NAME or ("fake (chế độ khung CP2)" if ai.MODEL_PROVIDER == "fake" else ai.MODEL_PROVIDER),
+        "model_name": "fake (chưa nối model)" if ai.MODEL_PROVIDER == "fake" else (ai.MODEL_NAME or ai.MODEL_PROVIDER),
     }
 
 
@@ -86,15 +89,31 @@ class StillAliveHandler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0) or 0)
         if length <= 0:
             return {}
-        raw = self.rfile.read(length)
-        return json.loads(raw.decode("utf-8"))
+        if length > MAX_BODY_BYTES:
+            raise ValueError("nội dung quá lớn")
+        data = json.loads(self.rfile.read(length).decode("utf-8"))
+        if not isinstance(data, dict) or any(
+            not isinstance(v, (str, bool, type(None))) for v in data.values()
+        ):
+            raise ValueError("cần một object JSON với giá trị dạng chuỗi")
+        return data
+
+    def _is_trusted_request(self) -> bool:
+        """Chỉ nhận yêu cầu từ chính trang chạy trên máy này (chặn trang web lạ và DNS rebinding)."""
+        port = self.server.server_address[1]
+        allowed = {"127.0.0.1:%d" % port, "localhost:%d" % port}
+        if (self.headers.get("Host") or "").lower() not in allowed:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin.lower() in {"http://" + h for h in allowed}
 
     def _serve_static(self, url_path: str):
         clean_path = (url_path or "/").rstrip("/") or "/"
         rel = "index.html" if clean_path in ("/", "/debug") else url_path.lstrip("/")
         safe = os.path.normpath(rel)
         target = os.path.abspath(os.path.join(STATIC_DIR, safe))
-        if os.path.commonpath([STATIC_DIR, target]) != STATIC_DIR or not os.path.isfile(target):
+        # startswith thay cho commonpath: commonpath ném lỗi khi đường dẫn trỏ sang ổ đĩa khác trên Windows
+        if not target.startswith(STATIC_DIR + os.sep) or not os.path.isfile(target):
             self.send_error(404, "Not Found")
             return
         mime, _ = mimetypes.guess_type(target)
@@ -111,6 +130,9 @@ class StillAliveHandler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
+        if not self._is_trusted_request():
+            self._send_json({"ok": False, "error": "Yêu cầu bị từ chối."}, status=403)
+            return
         parsed = urlparse(self.path)
         if parsed.path == "/api/state":
             with _STATE_LOCK:
@@ -120,12 +142,20 @@ class StillAliveHandler(BaseHTTPRequestHandler):
             qs = parse_qs(parsed.query)
             q = (qs.get("q") or [""])[0]
             cat = (qs.get("category") or [""])[0]
-            limit = int((qs.get("limit") or ["12"])[0])
-            self._send_json({"ok": True, **tools.search_food_suggestions(q, limit=min(limit, 160), category=cat)})
+            try:
+                limit = int((qs.get("limit") or ["12"])[0])
+            except ValueError:
+                self._send_json({"ok": False, "error": "limit phải là số."}, status=400)
+                return
+            self._send_json({"ok": True, **tools.search_food_suggestions(q, limit=max(1, min(limit, 160)), category=cat)})
             return
         self._serve_static(parsed.path)
 
     def do_POST(self):
+        is_json = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() == "application/json"
+        if not self._is_trusted_request() or not is_json:
+            self._send_json({"ok": False, "error": "Yêu cầu bị từ chối."}, status=403)
+            return
         parsed = urlparse(self.path)
         try:
             body = self._read_json_body()
@@ -168,8 +198,13 @@ class StillAliveHandler(BaseHTTPRequestHandler):
                 mode = _classify_response(output, events)
 
                 # Nếu là AI Fallback món ăn, dựng luôn preview verdict có cấu trúc để render thẻ trực quan
-                if parsed.path == "/api/food" and mode == "food_ai_fallback" and not verdict:
-                    est = tools.parse_ai_food_estimate(text, output)
+                est = None
+                if parsed.path == "/api/food":
+                    _PENDING_DRAFTS.pop(USER_ID, None)
+                    if mode == "food_ai_fallback" and not verdict and not err:
+                        est = tools.parse_ai_food_estimate(text, output)
+                if est and est["parsed"]:
+                    _PENDING_DRAFTS[USER_ID] = {"food_name": text, "ai_output": output}
                     roast_line = ""
                     for ln in output.splitlines():
                         if "cáo trạng" in ln.lower() and ":" in ln:
@@ -186,7 +221,9 @@ class StillAliveHandler(BaseHTTPRequestHandler):
                             "sugar_g": est["sugar_g"],
                             "caffeine_mg": est["caffeine_mg"],
                             "debuff": est["debuff"],
-                            "regional_note": "Chưa có trong Registry chuẩn — chỉ ghi sổ sau khi bạn bấm Duyệt lưu.",
+                            "regional_note": "Chưa có trong Registry chuẩn — chỉ ghi sổ sau khi bạn bấm Duyệt lưu." + (
+                                " AI không đưa số liệu %s (đang để 0)." % ", ".join(est["missing"]) if est["missing"] else ""
+                            ),
                         }],
                         "modifiers": [],
                         "totals": {
@@ -208,7 +245,9 @@ class StillAliveHandler(BaseHTTPRequestHandler):
                               else ("Chặn ngoài phạm vi" if mode == "scope_refusal"
                                     else "AI thật · %d/%d tok" % (summary["tokens_in"], summary["tokens_out"])))
                     )
-                    tools.append_chat_turn(USER_ID, text, output, mode=mode, meta=meta_badge)
+                    tools.append_chat_turn(
+                        USER_ID, tools.mask_pii(text)["masked_text"], output, mode=mode, meta=meta_badge
+                    )
 
                 new_state = _build_state_payload()
                 delta = {
@@ -245,7 +284,7 @@ class StillAliveHandler(BaseHTTPRequestHandler):
                     "delta": delta,
                     "micro_quest": micro_quest,
                     "boss_meta": boss_meta,
-                    "draft_pending": mode == "food_ai_fallback",
+                    "draft_pending": parsed.path == "/api/food" and USER_ID in _PENDING_DRAFTS,
                     "state": new_state,
                     "trace": {
                         "models": summary["models"],
@@ -280,9 +319,12 @@ class StillAliveHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/food/approve":
-            food_name = (body.get("food_name") or "").strip()
-            ai_output = (body.get("ai_output") or body.get("note") or "").strip()
             with _STATE_LOCK:
+                draft = _PENDING_DRAFTS.pop(USER_ID, None)
+                if not draft:
+                    self._send_json({"ok": False, "error": "Không có bản nháp nào đang chờ duyệt."}, status=409)
+                    return
+                food_name, ai_output = draft["food_name"], draft["ai_output"]
                 prev = tools.get_combat_log(USER_ID)
                 res = tools.approve_draft_food(USER_ID, food_name, ai_output)
                 new_state = _build_state_payload()
@@ -342,6 +384,7 @@ class StillAliveHandler(BaseHTTPRequestHandler):
                     })
                     return
                 if act == "reset_demo":
+                    _PENDING_DRAFTS.pop(USER_ID, None)
                     tools.reset_demo_state(USER_ID)
                     self._send_json({
                         "ok": True,
@@ -374,7 +417,9 @@ def serve(port: int = 8000, open_browser: bool = True) -> int:
     print("============================================================")
     print("  Status: Still Alive — Game Web 2D (Phòng Bé Capy)")
     print("  Địa chỉ: %s" % url)
-    print("  Model hiện tại: %s (%s)" % (ai.MODEL_PROVIDER, ai.MODEL_NAME or "fake"))
+    print("  Model hiện tại: %s" % (
+        "fake (chưa nối model)" if ai.MODEL_PROVIDER == "fake" else "%s (%s)" % (ai.MODEL_PROVIDER, ai.MODEL_NAME)
+    ))
     print("  Nhấn Ctrl+C để dừng server.")
     print("============================================================")
     sys.stdout.flush()
