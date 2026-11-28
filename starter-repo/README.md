@@ -124,5 +124,5 @@ Nhóm dùng Coding Agent (Antigravity / Gemini) hỗ trợ cấu trúc tài li�
 | 4 | Bản chạy thử làm trọn lát cắt | `codebase/` · lệnh ở mục "Lệnh" |
 | 5 | Định nghĩa "tốt" + bộ câu thử | `data/DATA_CARD.md` · `eval/` |
 | 6 | Mô phỏng chi phí khi dùng thật | `cost/` |
-| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc *(dàn ý: `slides/outline.md`)* · video dự phòng local: [docs/demo_debug_30s.mp4](docs/demo_debug_30s.mp4) · link public: `[cập nhật link YouTube/Drive mở được ở ẩn danh trước CP4]` |
+| 7 | Slide + demo + video dự phòng | `demo-slides.pdf` ở thư mục gốc *(dàn ý: `slides/outline.md`)* · video dự phòng local: [docs/demo_debug_30s.mp4](docs/demo_debug_30s.mp4) · link public: [Google Drive Demo Video](https://drive.google.com/file/d/1tMNz8-Ez3viwVabu6s-_e-dhE-DkjwHe/view) |
 | + | *Bonus:* người dùng thử | `validation/log.md` |

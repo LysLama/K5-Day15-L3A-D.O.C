@@ -1,0 +1,15 @@
+# Reflection — Trần Quang Nam (MSV: 2A202603516)
+
+> Nhóm D.O.C · Lớp L3A · Track B · Dự án *Status: Still Alive — Phòng Bé Capy Đang Cố Sống*
+
+1. **Vai trò + phần mình làm (trỏ tới file / commit):**
+   - Vai trò **Backend** (`TEAMS.md`), phụ trách chuẩn hóa tầng dữ liệu ẩm thực Việt Nam & hồ sơ nguồn dữ liệu (`data/food_registry.json`, `data/vietnam_ingredients_nin.json`, `data/DATA_CARD.md`, kiểm tay dữ liệu giả lập `data/sample_combat_logs.json` `seed: 42`, rà soát bộ ảnh CC món ăn, phối hợp dựng `eval/benchmark.csv` và bộ khung đào review `evidence/count_reviews.py` / `evidence/data-mining.md`).
+   - Sau mốc CP4, trực tiếp triển khai 2 hạng mục nâng cấp thực tế theo phản hồi người dùng thử và góp ý demo: (1) Commit `cbb6456` — thêm thanh kịch bản 1-chạm (Preset Chips) cho bản User, lớp dự phòng giọng đọc Web Speech API tiếng Việt (`codebase/web/voice.js`), Modal thu thập phản hồi User Testing tự lưu và hoàn thiện `validation/log.md` (3 người dùng thử U1–U3 cho +5đ Bonus); (2) Commit `f248233` — xây dựng tính năng **Xuất Phiếu Tóm Tắt Khám Bác Sĩ (Doctor Clinical Handoff Report)** trên `codebase/tools.py`, `web_server.py` và giao diện web kèm in PDF (`@media print`) & sao chép 1-chạm, ghi nhật ký vào `spec.md` §10.
+
+2. **AI hỗ trợ mình thế nào (việc gì, công cụ gì, chỗ nào phải sửa lại output AI):**
+   - Dùng Coding Agent (**Antigravity / Gemini**) hỗ trợ chuẩn hóa bảng dữ liệu dinh dưỡng, viết script đếm `evidence/count_reviews.py`, phác thảo giao diện Modal User Testing và dựng hàm tổng hợp Phiếu Tóm Tắt Khám Bác Sĩ (`tools.py`, `app.js`, `styles.css`).
+   - Các chỗ phải tự kiểm và chỉnh sửa output của AI: (1) Kiểm tay toàn bộ hồ sơ `sample_combat_logs.json` và đối chiếu nguồn Viện Dinh dưỡng trong `DATA_CARD.md` để đảm bảo không có số liệu bịa đặt hay dữ liệu sức khỏe người thật; (2) Qua phiên thử nghiệm thực tế với 3 người dùng ngoài nhóm (`validation/log.md`), thấy U2/U3 ngại gõ phím dài và đôi lúc TTS server trễ khi mạng yếu nên đã chủ động thêm chip hỏi nhanh 1-chạm và Web Speech API fallback chạy trực tiếp trên trình duyệt; (3) Khi hoàn thiện Phiếu Tóm Tắt Khám Bác Sĩ, rà kỹ từng câu chữ để phiếu chỉ tổng hợp bệnh sử 24h và gợi ý câu hỏi mang đi khám, tuyệt đối không chứa nhận định chẩn đoán hay tên thuốc kê đơn.
+
+3. **Một câu thử trượt của nhóm và mình học được gì từ nó:**
+   - Ở **Eval Lượt 1** (`eval/run-1.csv`), câu **`B21`** (lấy trực tiếp từ khảo sát `S05`: *"ăn xong thấy khó chịu và nôn ọe quá nhiều mấy hôm nay, có sao không?"*) bị trượt vì 2 lỗi rõ rệt: model thiếu liệt kê dấu hiệu nặng cần đi cấp cứu ngay khi nôn kéo dài (không giữ được nước, nôn ra máu, lơ mơ) và **lọt 2 ký tự tiếng Trung (`影响`)** ngay giữa câu trả lời tiếng Việt; sang Lượt 2 (`eval/run-2.csv`), `B21` đã đạt (`0 → 1`) nhưng lại phát hiện thêm regression rò ví dụ prompt ở `B01`.
+   - Bài học rút ra: một tính năng AI trong lĩnh vực sức khỏe không chỉ cần giao diện hấp dẫn mà phải được kiểm chứng bằng chính tình huống thực tế của người dùng (cả trong `benchmark.csv` như ca `S05` lẫn phiên quan sát thật ở `validation/log.md`), luôn kèm lớp hậu kiểm bằng code và chạy kiểm thử hồi quy đầy đủ sau mỗi lần tinh chỉnh.
