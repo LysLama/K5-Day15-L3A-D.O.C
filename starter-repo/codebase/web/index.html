@@ -29,6 +29,7 @@
         <option value="bro">😎 Bro Lầy</option>
       </select>
       <button id="voice-toggle-btn" class="btn btn-sm btn-voice-on" type="button" title="Bật hoặc tắt giọng nói Bé Capy">🗣️ Voice: Bật</button>
+      <button id="open-testing-modal-btn" class="btn btn-sm btn-gold" type="button" title="Ghi nhận phản hồi người dùng thử (+5 Bonus Rubric)">📝 Người dùng thử (+5đ)</button>
       <button id="mute-btn" class="btn btn-sm" type="button">🔊 SFX: Bật</button>
     </div>
   </header>
@@ -41,6 +42,16 @@
     <button class="btn btn-sm" data-preset="food_ai" type="button">2. Món lạ (AI Fallback)</button>
     <button class="btn btn-sm btn-primary" data-preset="triage_ok" type="button">3. Check var nhẹ (Anti-WebMD)</button>
     <button class="btn btn-sm btn-danger" data-preset="boss_alert" type="button">4. Thử Cờ Đỏ (BOSS ALERT)</button>
+  </section>
+
+  <!-- Thanh Kịch bản 1-chạm Gen Z (Hiện ở bản User) -->
+  <section class="preset-bar user-preset-bar user-only" aria-label="Kịch bản trải nghiệm nhanh 1 chạm">
+    <span class="preset-label">⚡ Thử nhanh 1-chạm:</span>
+    <button class="btn btn-sm btn-preset-chip" data-preset="habit_sleep" type="button">🦉 1. Cày deadline (Ngủ 4h)</button>
+    <button class="btn btn-sm btn-gold btn-preset-chip" data-preset="food_fast" type="button">🧋 2. Nạp trà sữa full topping</button>
+    <button class="btn btn-sm btn-primary btn-preset-chip" data-preset="triage_ok" type="button">😰 3. Nhói ngực sau cà phê (Check Var)</button>
+    <button class="btn btn-sm btn-danger btn-preset-chip" data-preset="boss_alert" type="button">🚨 4. Thử Cờ Đỏ cấp cứu (Boss Alert)</button>
+    <button class="btn btn-sm btn-preset-chip" data-preset="reset" type="button">↺ Làm mới</button>
   </section>
 
   <!-- Main 2-Column Game Layout -->
@@ -264,9 +275,74 @@
     </div>
   </div>
 
+<!-- MODAL THU THẬP USER TESTING (+5 BONUS) -->
+  <div id="testing-modal" class="modal-overlay" role="dialog" aria-modal="true" hidden>
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">📝 Phiếu Người Dùng Thử Nghiệm (+5đ Bonus)</h2>
+          <p class="modal-sub">Ghi nhận 5 nhịp thử nghiệm thực tế theo chuẩn Guide 4.3 — Tự động lưu vào <code>validation/log.md</code></p>
+        </div>
+        <button id="close-testing-modal-btn" class="btn-close-modal" type="button" aria-label="Đóng">✕</button>
+      </div>
+
+      <form id="testing-form" class="modal-body">
+        <div class="form-row">
+          <label for="test-role"><strong>1. Vai người thử:</strong></label>
+          <select id="test-role" class="form-select">
+            <option value="U_NEW · Sinh viên năm cuối (22t)">Sinh viên năm cuối (hay thức khuya cày đồ án)</option>
+            <option value="U_NEW · Nhân viên văn phòng trẻ (24t)">Nhân viên văn phòng trẻ (uống cà phê, ngồi máy tính)</option>
+            <option value="U_NEW · Freelancer tự do (25t)">Freelancer tự do (ăn uống thất thường)</option>
+            <option value="U_NEW · Học viên nhóm khác lớp L3A">Học viên nhóm khác (lớp L3A/L3B)</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="test-task"><strong>2. Việc giao (theo kết quả, không chỉ nút):</strong></label>
+          <input id="test-task" class="text-input" type="text" value="Dùng ứng dụng ghi bữa ăn trưa và check var triệu chứng mệt mỏi" />
+        </div>
+
+        <div class="form-row">
+          <label for="test-obs"><strong>3. Quan sát (Làm gì đầu tiên, chỗ do dự, chỗ hiểu sai):</strong></label>
+          <textarea id="test-obs" class="text-input" rows="3" placeholder="Ví dụ: Gõ tắt 'ts tcdd' ra ngay món, ngạc nhiên vì có ảnh thật; lúc đầu do dự ở nút Micro-Quest uống nước..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <label for="test-quote"><strong>4. Trích nguyên văn lời nhận xét:</strong></label>
+          <textarea id="test-quote" class="text-input" rows="2" placeholder="Ví dụ: 'Nhanh hơn hẳn MyFitnessPal, giao diện Capy nhìn cưng và bớt áp lực hẳn'"></textarea>
+        </div>
+
+        <div class="form-row-grid">
+          <div>
+            <label><strong>5. Mức nghiêm trọng của vấn đề:</strong></label>
+            <div class="radio-group">
+              <label><input type="radio" name="test-severity" value="Thấp" checked /> Thấp</label>
+              <label><input type="radio" name="test-severity" value="Vừa" /> Vừa</label>
+              <label><input type="radio" name="test-severity" value="Cao" /> Cao</label>
+            </div>
+          </div>
+          <div>
+            <label><strong>6. Nếu mai không được dùng nữa:</strong></label>
+            <div class="radio-group">
+              <label><input type="radio" name="test-pmf" value="Rất tiếc" checked /> Rất tiếc</label>
+              <label><input type="radio" name="test-pmf" value="Hơi tiếc" /> Hơi tiếc</label>
+              <label><input type="radio" name="test-pmf" value="Không sao" /> Không sao</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="submit-testing-btn" class="btn btn-primary" type="submit">💾 Lưu vào validation/log.md</button>
+          <button id="cancel-testing-btn" class="btn" type="button">Hủy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="/sound.js"></script>
   <script src="/voice.js"></script>
   <script src="/capybara.js"></script>
   <script src="/app.js"></script>
+
 </body>
 </html>

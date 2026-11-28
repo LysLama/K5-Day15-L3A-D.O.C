@@ -246,4 +246,4 @@ flowchart TD
 
 | Thời điểm | Đổi gì | Vì sao |
 |---|---|---|
-| | | |
+| 14:55 28/11 | Bổ sung thanh kịch bản 1-chạm (Preset Chips) cho bản User, nâng cấp dự phòng giọng đọc Web Speech API tiếng Việt thông minh và xây dựng Modal thu thập phản hồi User Testing tự động lưu vào `validation/log.md` | Hoàn thiện trải nghiệm demo mượt mà theo góp ý của người thử U2/U3 và lấy trọn +5 Điểm Bonus mục Người dùng thử (Guide 4.3 / Rubric Bonus) |
